@@ -1,0 +1,19 @@
+{
+  "name": "Mistério da Jibóia - Gestão",
+  "short_name": "Mistério Jibóia",
+  "description": "Aplicativo de gestão de eventos, inscrições e cadastros do Instituto Xamânico Mistério da Jibóia",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1B5E20",
+  "theme_color": "#2E8B57",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

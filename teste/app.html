@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2E8B57" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>App Gestão - Mistério da Jibóia</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="config.js"></script>
+
+  <style>
+    :root {
+      --primary: #2E8B57;
+      --primary-dark: #1B5E20;
+      --primary-soft: rgba(46, 139, 87, 0.1);
+      --accent: #F59E0B;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --wa: #16A34A;
+      --info: #0284C7;
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(150deg, var(--primary-dark), var(--primary));
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+    }
+
+    .login-logo {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .login-logo img {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 8px;
+    }
+
+    .login-logo h1 {
+      font-size: 1.35rem;
+      color: var(--primary-dark);
+    }
+
+    .login-logo p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .topbar-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topbar-title h1 {
+      font-size: 1.05rem;
+      line-height: 1.2;
+    }
+
+    .topbar-sub {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ADE80;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* MAIN CONTAINER */
+    .app-content {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    /* ALERTA DE NOVA INSCRIÇÃO */
+    .alert-banner {
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+      border: 2px solid #F59E0B;
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .alert-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      color: #92400E;
+      font-weight: 700;
+    }
+
+    .alert-item {
+      background: rgba(255,255,255,0.85);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .notice-setup {
+      background: #E0F2FE;
+      border: 1px solid #7DD3FC;
+      color: #0369A1;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* FORM ELEMENTS */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .input, select, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 15px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.2s, transform 0.1s;
+      text-decoration: none;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-info { background: var(--info); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-sm { padding: 8px 11px; font-size: 0.82rem; border-radius: 8px; }
+
+    /* STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border-bottom: 3px solid var(--primary);
+    }
+
+    .stat-box.warn { border-bottom-color: var(--accent); }
+    .stat-box.info { border-bottom-color: var(--info); }
+
+    .stat-num { font-size: 1.35rem; font-weight: 800; color: var(--text); }
+    .stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+    /* TOOLBAR & CHIPS */
+    .toolbar {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-row > * { flex: 1; min-width: 140px; }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .chip {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* CARDS LIST */
+    .cards-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .person-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--primary);
+    }
+
+    .person-card.espera { border-left-color: var(--accent); }
+    .person-card.novo { box-shadow: 0 0 0 2px #F59E0B, var(--shadow); }
+
+    .person-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .person-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .person-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: grid;
+      gap: 3px;
+      margin-bottom: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .badges {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .badge.espera { background: #FEF3C7; color: #92400E; }
+    .badge.avisado { background: #DCFCE7; color: #166534; }
+    .badge.pendente { background: #FEE2E2; color: #991B1B; }
+    .badge.novo { background: #F59E0B; color: #fff; }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* SECTION CARD */
+    .panel-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .panel-card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .switch-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .switch-line input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+    }
+
+    /* BOTTOM NAVIGATION */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px env(safe-area-inset-bottom, 6px);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn i { font-size: 1.15rem; }
+    .nav-btn.active { color: var(--primary); }
+
+    .nav-badge {
+      position: absolute;
+      top: 2px;
+      right: 22%;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-row {
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.9rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      background: var(--card);
+      border-radius: var(--radius);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0F172A;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      z-index: 120;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+
+    @media (max-width: 540px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (min-width: 768px) {
+      .app-content { padding: 20px; }
+      .bottom-nav {
+        max-width: 960px;
+        margin: 0 auto;
+        border-radius: 16px 16px 0 0;
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <img src="icon.svg" alt="Mistério da Jibóia" />
+        <h1>Mistério da Jibóia</h1>
+        <p>Aplicativo de Gestão</p>
+      </div>
+
+      <div id="loginMsg" class="hidden" style="background:#FEE2E2;color:#991B1B;padding:10px;border-radius:10px;font-size:0.85rem;margin-bottom:12px;"></div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginUser">Usuário</label>
+          <input id="loginUser" class="input" type="text" placeholder="admin" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="loginPass">Senha</label>
+          <input id="loginPass" class="input" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        </div>
+        <button type="submit" id="btnLogin" class="btn btn-primary btn-block">
+          <i class="fas fa-sign-in-alt"></i> Entrar no Aplicativo
+        </button>
+      </form>
+
+      <div style="margin-top:16px;text-align:center;">
+        <button type="button" id="btnToggleApiLogin" class="btn btn-outline btn-sm">
+          <i class="fas fa-link"></i> Configurar URL do Apps Script
+        </button>
+      </div>
+
+      <div id="apiLoginBox" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <div class="field">
+          <label for="apiUrlLogin">URL WebApp (apps-script-admin.gs)</label>
+          <input id="apiUrlLogin" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <button type="button" id="btnSaveApiLogin" class="btn btn-info btn-sm btn-block">Salvar URL</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLICATIVO PRINCIPAL -->
+  <section id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-title">
+        <img src="icon.svg" alt="" style="width:34px;height:34px;border-radius:8px;" />
+        <div>
+          <h1>Mistério da Jibóia</h1>
+          <div class="topbar-sub">
+            <span class="dot-live" id="liveDot"></span>
+            <span id="liveStatusText">Monitorando inscrições</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btnNotif" title="Ativar alertas e som">
+          <i class="fas fa-bell"></i>
+        </button>
+        <button class="icon-btn" id="btnRefresh" title="Atualizar agora">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <!-- Aviso caso o apps-script-admin.gs ainda não esteja conectado -->
+      <div id="setupNotice" class="notice-setup hidden">
+        <span><i class="fas fa-info-circle"></i> <strong>Modo teste local:</strong> Abrir/Editar Trabalhos já funciona neste navegador. Para salvar na nuvem e ativar <strong>Excluir desistente</strong>, conecte a URL do <code>apps-script-admin.gs</code>.</span>
+        <button class="btn btn-info btn-sm" onclick="abrirAba('config')">Configurar</button>
+      </div>
+
+      <!-- ALERTA DE NOVAS INSCRIÇÕES -->
+      <div id="alertBanner" class="alert-banner hidden">
+        <div class="alert-header">
+          <span><i class="fas fa-bell"></i> Nova(s) inscrição(ões) recebida(s)!</span>
+          <button class="btn btn-outline btn-sm" onclick="dispensarAlertas()">Dispensar</button>
+        </div>
+        <div id="alertItems"></div>
+      </div>
+
+      <!-- ABA 1: INSCRITOS -->
+      <section id="tab-inscritos">
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <div>
+              <select id="selectEvento" class="input" aria-label="Selecionar evento">
+                <option value="Evento1">Evento 1</option>
+                <option value="Evento2">Evento 2</option>
+                <option value="Evento3">Evento 3</option>
+                <option value="Evento4">Evento 4</option>
+              </select>
+            </div>
+            <div>
+              <input id="buscaInscritos" class="input" type="search" placeholder="🔍 Buscar nome ou CPF..." />
+            </div>
+          </div>
+
+          <div class="chips" id="filtrosInscritos">
+            <button class="chip active" data-filtro="todos">Todos</button>
+            <button class="chip" data-filtro="nao_avisado">Falta avisar WA</button>
+            <button class="chip" data-filtro="confirmado">Confirmados</button>
+            <button class="chip" data-filtro="espera">Fila de espera</button>
+            <button class="chip" data-filtro="primeira">1ª Consagração</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="statTotal">0</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statConfirmados">0</div>
+            <div class="stat-label">Confirmados</div>
+          </div>
+          <div class="stat-box warn">
+            <div class="stat-num" id="statEspera">0</div>
+            <div class="stat-label">Fila Espera</div>
+          </div>
+          <div class="stat-box info">
+            <div class="stat-num" id="statPendentesWa">0</div>
+            <div class="stat-label">Falta WA</div>
+          </div>
+        </div>
+
+        <div id="listaInscritos" class="cards-list">
+          <div class="empty-state">Carregando inscrições...</div>
+        </div>
+      </section>
+
+      <!-- ABA 2: TRABALHOS / EVENTOS -->
+      <section id="tab-eventos" class="hidden">
+        <div class="panel-card">
+          <h2><i class="fas fa-toggle-on"></i> Abrir e Fechar Eventos</h2>
+          <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">
+            Controle rápido dos 4 cards da página <code>evento.html</code>. Toque para abrir, fechar ou editar tema e valores.
+          </p>
+          <div id="listaResumoEventos" class="cards-list"></div>
+        </div>
+
+        <div class="panel-card" id="cardEditorEvento">
+          <h2><i class="fas fa-calendar-edit"></i> Editar Tema, Data, Horários, Valor e Pix</h2>
+          <p style="font-size:0.85rem;color:var(--muted);margin-bottom:14px;">
+            As alterações salvas aqui atualizam automaticamente <code>evento.html</code> e <code>evento1..4.html</code>, sem alterar a sua planilha.
+          </p>
+
+          <div class="field">
+            <label for="editEventoId">Qual evento deseja editar?</label>
+            <select id="editEventoId" class="input">
+              <option value="Evento1">Evento 1</option>
+              <option value="Evento2">Evento 2</option>
+              <option value="Evento3">Evento 3</option>
+              <option value="Evento4">Evento 4</option>
+            </select>
+          </div>
+
+          <label class="switch-line">
+            <span>Evento Aberto para inscrições</span>
+            <input type="checkbox" id="evAtivo" />
+          </label>
+
+          <div class="field">
+            <label for="evTitulo">Tema / Nome do Trabalho</label>
+            <input id="evTitulo" class="input" type="text" />
+          </div>
+
+          <div class="field">
+            <label for="evSubtitulo">Subtítulo / Lote</label>
+            <input id="evSubtitulo" class="input" type="text" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="evData">Data</label>
+              <input id="evData" class="input" type="text" placeholder="Ex: 01 de Fevereiro, 2026" />
+            </div>
+            <div class="field">
+              <label for="evValor">Contribuição (R$)</label>
+              <input id="evValor" class="input" type="text" placeholder="Ex: 60,00" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="evChegada">Horário de chegada</label>
+              <input id="evChegada" class="input" type="text" placeholder="Ex: 15h00" />
+            </div>
+            <div class="field">
+              <label for="evInicio">Horário de início</label>
+              <input id="evInicio" class="input" type="text" placeholder="Ex: 16h00" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="evTempo">Tempo de ritual</label>
+              <input id="evTempo" class="input" type="text" placeholder="Ex: 04h00" />
+            </div>
+            <div class="field">
+              <label for="evPix">Chave Pix</label>
+              <input id="evPix" class="input" type="text" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="evFavorecido">Favorecido</label>
+              <input id="evFavorecido" class="input" type="text" />
+            </div>
+            <div class="field">
+              <label for="evObservacaoPix">Observação do Pix</label>
+              <input id="evObservacaoPix" class="input" type="text" placeholder="Ex: (Enviar comprovante)" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="evAvisoEncontro">Aviso do encontro (refeição / preparo)</label>
+            <input id="evAvisoEncontro" class="input" type="text" placeholder="Ex: É necessário fazer a última refeição três horas antes do início do ritual." />
+          </div>
+
+          <div class="field">
+            <label for="evLocal">Endereço / Local</label>
+            <input id="evLocal" class="input" type="text" />
+          </div>
+
+          <div class="field">
+            <label for="evDescricao">Descrição / Texto do Trabalho</label>
+            <textarea id="evDescricao" class="input" rows="3"></textarea>
+          </div>
+
+          <button type="button" id="btnSalvarEvento" class="btn btn-primary btn-block">
+            <i class="fas fa-save"></i> Salvar Alterações do Trabalho
+          </button>
+        </div>
+      </section>
+
+      <!-- ABA 3: CADASTROS & TERMOS -->
+      <section id="tab-cadastros" class="hidden">
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <input id="buscaCadastros" class="input" type="search" placeholder="🔍 Buscar cadastrado por nome, CPF ou e-mail..." />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportarCadastrosExcel()">
+              <i class="fas fa-file-excel"></i> Exportar Excel
+            </button>
+            <button type="button" class="btn btn-info btn-sm" onclick="exportarCadastrosPDF()">
+              <i class="fas fa-file-pdf"></i> Exportar PDF
+            </button>
+            <span id="totalCadastrosBadge" style="margin-left:auto;font-size:0.85rem;color:var(--muted);align-self:center;"></span>
+          </div>
+        </div>
+
+        <div id="listaCadastros" class="cards-list">
+          <div class="empty-state">Carregando cadastros...</div>
+        </div>
+      </section>
+
+      <!-- ABA 4: CONFIGURAÇÕES -->
+      <section id="tab-config" class="hidden">
+        <div class="panel-card">
+          <h2><i class="fas fa-cog"></i> Conexão e Monitoramento</h2>
+
+          <div class="field">
+            <label for="configApiUrl">URL do WebApp (apps-script-admin.gs)</label>
+            <input id="configApiUrl" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <button type="button" id="btnSalvarConfigApi" class="btn btn-primary btn-block" style="margin-bottom:16px;">
+            <i class="fas fa-check"></i> Salvar URL da API Admin
+          </button>
+
+          <label class="switch-line">
+            <span>Alertar novas inscrições automaticamente (30s)</span>
+            <input type="checkbox" id="toggleAutoRefresh" checked />
+          </label>
+
+          <label class="switch-line">
+            <span>Tocar aviso sonoro quando entrar inscrição</span>
+            <input type="checkbox" id="toggleSom" checked />
+          </label>
+
+          <div style="display:grid;gap:8px;margin-top:12px;">
+            <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
+              <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
+            </button>
+            <button type="button" class="btn btn-outline" onclick="limparMarcacoesWa()">
+              <i class="fas fa-eraser"></i> Limpar marcações locais de "Avisado WA"
+            </button>
+            <a href="evento.html" target="_blank" class="btn btn-outline">
+              <i class="fas fa-external-link-alt"></i> Abrir Página Pública de Eventos
+            </a>
+            <button type="button" class="btn btn-danger" onclick="fazerLogout()">
+              <i class="fas fa-sign-out-alt"></i> Sair do Aplicativo
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2><i class="fas fa-book"></i> Como ativar Excluir e Editar Eventos</h2>
+          <ol style="padding-left:18px;font-size:0.86rem;line-height:1.6;color:var(--muted);">
+            <li>Acesse <strong>script.google.com</strong> e crie um <strong>Novo projeto</strong>.</li>
+            <li>Cole o conteúdo do arquivo <code>apps-script-admin.gs</code> e salve.</li>
+            <li>Clique em <strong>Implantar → Nova implantação → App da Web</strong>.</li>
+            <li>Em <em>Executar como</em>: <strong>Eu</strong> | <em>Quem pode acessar</em>: <strong>Qualquer pessoa</strong>.</li>
+            <li>Copie a URL terminada em <code>/exec</code>, cole acima e salve.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <!-- NAVEGAÇÃO INFERIOR -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="inscritos" onclick="abrirAba('inscritos')">
+        <i class="fas fa-users"></i>
+        <span>Inscritos</span>
+        <span id="badgePendentesNav" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-btn" data-tab="eventos" onclick="abrirAba('eventos')">
+        <i class="fas fa-calendar-alt"></i>
+        <span>Trabalhos</span>
+      </button>
+      <button class="nav-btn" data-tab="cadastros" onclick="abrirAba('cadastros')">
+        <i class="fas fa-address-book"></i>
+        <span>Cadastros</span>
+      </button>
+      <button class="nav-btn" data-tab="config" onclick="abrirAba('config')">
+        <i class="fas fa-sliders-h"></i>
+        <span>Config</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- MODAL DETALHES DA FICHA -->
+  <div id="modalDetalhes" class="modal-backdrop hidden" onclick="if(event.target===this) fecharModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitulo">Ficha do Participante</h3>
+        <button class="btn btn-outline btn-sm" onclick="fecharModal()">Fechar</button>
+      </div>
+      <div id="modalCorpo"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STATE = {
+      user: "",
+      pass: "",
+      abaAtual: "inscritos",
+      eventoSelecionado: "Evento1",
+      filtroInscritos: "todos",
+      inscritos: [],
+      inscritosPorEvento: {},
+      cadastros: [],
+      eventosConfig: JSON.parse(JSON.stringify(EVENTOS_PADRAO)),
+      alertasPendentes: [],
+      pollingTimer: null,
+      deferredInstallPrompt: null
+    };
+
+    const LS_AVISADOS = "mj_wa_avisados_v1";
+    const LS_VISTOS = "mj_inscritos_vistos_v1";
+
+    // PWA Service Worker & Install Prompt
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      STATE.deferredInstallPrompt = e;
+      document.getElementById("btnInstallPwa").classList.remove("hidden");
+    });
+
+    document.getElementById("btnInstallPwa").addEventListener("click", async () => {
+      if (!STATE.deferredInstallPrompt) return;
+      STATE.deferredInstallPrompt.prompt();
+      await STATE.deferredInstallPrompt.userChoice;
+      STATE.deferredInstallPrompt = null;
+      document.getElementById("btnInstallPwa").classList.add("hidden");
+    });
+
+    // Toast helper
+    function mostrarToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    // Beep via Web Audio API (sem dependência de arquivo de áudio)
+    function tocarSomAlerta() {
+      if (!document.getElementById("toggleSom").checked) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch (_) {}
+    }
+
+    // Login & API URL setup
+    document.getElementById("btnToggleApiLogin").addEventListener("click", () => {
+      const box = document.getElementById("apiLoginBox");
+      box.classList.toggle("hidden");
+      document.getElementById("apiUrlLogin").value = getAdminApiUrl();
+    });
+
+    document.getElementById("btnSaveApiLogin").addEventListener("click", () => {
+      const val = document.getElementById("apiUrlLogin").value.trim();
+      localStorage.setItem("mj_admin_api_url", val);
+      mostrarToast("URL salva!");
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = document.getElementById("loginUser").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+      const msgEl = document.getElementById("loginMsg");
+      const btn = document.getElementById("btnLogin");
+      msgEl.classList.add("hidden");
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
+
+      try {
+        const apiUrl = getAdminApiUrl();
+        if (apiUrl) {
+          const resp = await fetch(
+            `${apiUrl}?acao=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`
+          );
+          const json = await resp.json();
+          if (!json.ok) throw new Error(json.error || "Usuário ou senha inválidos.");
+        } else {
+          // Modo visualização local enquanto a API nova não é conectada
+          if (user !== "admin" || pass !== "123456789") {
+            throw new Error("Usuário ou senha incorretos.");
+          }
+        }
+
+        STATE.user = user;
+        STATE.pass = pass;
+        sessionStorage.setItem("mj_session", JSON.stringify({ user, pass }));
+        iniciarApp();
+      } catch (err) {
+        msgEl.textContent = err.message;
+        msgEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Entrar no Aplicativo';
+      }
+    });
+
+    function fazerLogout() {
+      clearInterval(STATE.pollingTimer);
+      sessionStorage.removeItem("mj_session");
+      STATE.user = "";
+      STATE.pass = "";
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+    }
+
+    async function iniciarApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+
+      const apiUrl = getAdminApiUrl();
+      document.getElementById("configApiUrl").value = apiUrl;
+      document.getElementById("setupNotice").classList.toggle("hidden", !!apiUrl);
+
+      await atualizarTudo(false);
+      iniciarPolling();
+    }
+
+    function abrirAba(nome) {
+      STATE.abaAtual = nome;
+      ["inscritos", "eventos", "cadastros", "config"].forEach(tab => {
+        document.getElementById(`tab-${tab}`).classList.toggle("hidden", tab !== nome);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === nome);
+      });
+      if (nome === "cadastros" && STATE.cadastros.length === 0) {
+        carregarCadastros();
+      }
+      if (nome === "eventos") {
+        renderizarResumoEventos();
+        preencherFormEvento(document.getElementById("editEventoId").value);
+      }
+    }
+
+    // Controle de "Avisado no WA" local
+    function getAvisadosMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LS_AVISADOS) || "{}");
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function chavePessoa(eventoId, pessoa) {
+      const cpf = (pessoa.CPF || "").toString().replace(/\D/g, "");
+      const nome = (pessoa.NomeCompleto || "").toString().trim().toLowerCase();
+      return `${eventoId}::${cpf || nome}`;
+    }
+
+    function isAvisado(eventoId, pessoa) {
+      const map = getAvisadosMap();
+      return !!map[chavePessoa(eventoId, pessoa)];
+    }
+
+    function setAvisado(eventoId, pessoa, flag) {
+      const map = getAvisadosMap();
+      const k = chavePessoa(eventoId, pessoa);
+      if (flag) map[k] = Date.now();
+      else delete map[k];
+      localStorage.setItem(LS_AVISADOS, JSON.stringify(map));
+    }
+
+    function limparMarcacoesWa() {
+      if (!confirm("Deseja limpar todas as marcações de 'Avisado no WA'?")) return;
+      localStorage.removeItem(LS_AVISADOS);
+      renderizarInscritos();
+      mostrarToast("Marcações limpas.");
+    }
+
+    // Mensagem WhatsApp idêntica ao padrão atual do sistema
+    function criarLinkWaInscrito(pessoa) {
+      const tel = (pessoa.Telefone || "").toString().replace(/\D/g, "");
+      if (tel.length !== 10 && tel.length !== 11) return null;
+      const nome = pessoa.NomeCompleto || "";
+      const status = pessoa.Status || "";
+      const msg =
+        `Olá ${nome}.\n\n` +
+        `Seu cadastro para a cerimônia foi realizado com sucesso 🌸.\n\n` +
+        `Seu status atual é: ${status}.\n\n` +
+        `As vagas são preenchidas por ordem de inscrição.\n` +
+        `Caso seu status esteja em Fila de Espera, significa que já estamos com as vagas esgotadas.\n\n` +
+        `Se alguém desistir, você poderá participar e será avisado com antecedência.\n\n` +
+        `Agradecemos de coração por sua presença e confiança 💚.\n\n` +
+        `Caso precise de mais informações, estamos à disposição.`;
+      return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function abrirWhatsAppInscrito(eventoId, idx) {
+      const lista = STATE.inscritosPorEvento[eventoId] || [];
+      const pessoa = lista[idx];
+      if (!pessoa) return;
+      const link = criarLinkWaInscrito(pessoa);
+      if (!link) {
+        mostrarToast("Telefone inválido para WhatsApp.");
+        return;
+      }
+      setAvisado(eventoId, pessoa, true);
+      STATE.alertasPendentes = STATE.alertasPendentes.filter(
+        a => !(a.eventoId === eventoId && chavePessoa(eventoId, a.pessoa) === chavePessoa(eventoId, pessoa))
+      );
+      renderizarAlertas();
+      renderizarInscritos();
+      window.open(link, "_blank");
+    }
+
+    function toggleAvisadoManual(idx) {
+      const pessoa = STATE.inscritos[idx];
+      if (!pessoa) return;
+      const atual = isAvisado(STATE.eventoSelecionado, pessoa);
+      setAvisado(STATE.eventoSelecionado, pessoa, !atual);
+      renderizarInscritos();
+    }
+
+    // Carregar inscritos de um evento
+    async function buscarInscritosEvento(eventoId) {
+      const apiUrl = getAdminApiUrl();
+      if (apiUrl) {
+        const resp = await fetch(
+          `${apiUrl}?acao=listarEvento&sheet=${encodeURIComponent(eventoId)}&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
+        );
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error || "Erro ao listar " + eventoId);
+        return json.dados || [];
+      }
+      const resp = await fetch(`${APP_CONFIG.SCRIPT_RELACAO_URL}?sheet=${encodeURIComponent(eventoId)}`);
+      if (!resp.ok) throw new Error("Erro ao carregar " + eventoId);
+      const dados = await resp.json();
+      return Array.isArray(dados) ? dados : [];
+    }
+
+    async function atualizarTudo(modoSilencioso = false) {
+      const btnRefresh = document.getElementById("btnRefresh");
+      if (!modoSilencioso) btnRefresh.querySelector("i").classList.add("fa-spin");
+
+      try {
+        STATE.eventosConfig = await carregarEventosMesclados();
+        atualizarNomesSelectEventos();
+
+        const eventosIds = ["Evento1", "Evento2", "Evento3", "Evento4"];
+        const resultados = await Promise.all(
+          eventosIds.map(id => buscarInscritosEvento(id).catch(() => null))
+        );
+
+        const vistosAnteriores = JSON.parse(localStorage.getItem(LS_VISTOS) || "{}");
+        const novosVistos = Object.assign({}, vistosAnteriores);
+        const novosDetectados = [];
+
+        eventosIds.forEach((id, i) => {
+          const lista = resultados[i];
+          if (!lista) return;
+          STATE.inscritosPorEvento[id] = lista;
+
+          const chavesAtuais = lista.map(p => `${chavePessoa(id, p)}::${p.DataCadastro || ""}`);
+          if (Array.isArray(vistosAnteriores[id])) {
+            const setAntigo = new Set(vistosAnteriores[id]);
+            lista.forEach((p, idx) => {
+              const k = chavesAtuais[idx];
+              if (!setAntigo.has(k)) {
+                novosDetectados.push({ eventoId: id, pessoa: p, idx });
+              }
+            });
+          }
+          novosVistos[id] = chavesAtuais;
+        });
+
+        localStorage.setItem(LS_VISTOS, JSON.stringify(novosVistos));
+
+        if (novosDetectados.length > 0) {
+          STATE.alertasPendentes = [...novosDetectados, ...STATE.alertasPendentes].slice(0, 15);
+          tocarSomAlerta();
+          dispararNotificacaoSistema(novosDetectados);
+          renderizarAlertas();
+        }
+
+        STATE.inscritos = STATE.inscritosPorEvento[STATE.eventoSelecionado] || [];
+        renderizarInscritos();
+      } catch (err) {
+        if (!modoSilencioso) mostrarToast("Erro ao atualizar: " + err.message);
+      } finally {
+        btnRefresh.querySelector("i").classList.remove("fa-spin");
+      }
+    }
+
+    function atualizarNomesSelectEventos() {
+      const selects = [document.getElementById("selectEvento"), document.getElementById("editEventoId")];
+      selects.forEach(sel => {
+        Array.from(sel.options).forEach(opt => {
+          const cfg = STATE.eventosConfig[opt.value];
+          if (cfg) {
+            const tag = cfg.ativo ? "Aberto" : "Fechado";
+            opt.textContent = `${opt.value} — ${cfg.titulo} (${tag})`;
+          }
+        });
+      });
+    }
+
+    function dispararNotificacaoSistema(novos) {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const primeiro = novos[0];
+      const titulo = novos.length === 1
+        ? `Nova inscrição em ${primeiro.eventoId}`
+        : `${novos.length} novas inscrições`;
+      const corpo = novos.length === 1
+        ? `${primeiro.pessoa.NomeCompleto || "Participante"} (${primeiro.pessoa.Status || "Confirmado"})`
+        : `Clique para abrir o aplicativo e avisar no WhatsApp.`;
+      new Notification(titulo, { body: corpo, icon: "icon.svg" });
+    }
+
+    function renderizarAlertas() {
+      const banner = document.getElementById("alertBanner");
+      const container = document.getElementById("alertItems");
+      if (STATE.alertasPendentes.length === 0) {
+        banner.classList.add("hidden");
+        container.innerHTML = "";
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      container.innerHTML = STATE.alertasPendentes.map(item => {
+        const listaEv = STATE.inscritosPorEvento[item.eventoId] || [];
+        const realIdx = listaEv.findIndex(
+          p => chavePessoa(item.eventoId, p) === chavePessoa(item.eventoId, item.pessoa)
+        );
+        return `
+          <div class="alert-item">
+            <div>
+              <strong>${escapeHtml(item.pessoa.NomeCompleto || "Sem nome")}</strong>
+              <div style="font-size:0.8rem;color:var(--muted);">
+                ${escapeHtml(item.eventoId)} • ${escapeHtml(item.pessoa.Status || "")}
+              </div>
+            </div>
+            ${realIdx >= 0 ? `
+              <button class="btn btn-wa btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(item.eventoId)}', ${realIdx})">
+                <i class="fab fa-whatsapp"></i> Avisar agora
+              </button>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function dispensarAlertas() {
+      STATE.alertasPendentes = [];
+      renderizarAlertas();
+    }
+
+    function renderizarInscritos() {
+      const lista = STATE.inscritos || [];
+      const termo = document.getElementById("buscaInscritos").value.trim().toLowerCase();
+      const filtro = STATE.filtroInscritos;
+
+      let confirmados = 0;
+      let espera = 0;
+      let pendentesWa = 0;
+
+      lista.forEach(p => {
+        const st = (p.Status || "").toLowerCase();
+        if (st.includes("espera")) espera++;
+        else confirmados++;
+        if (!isAvisado(STATE.eventoSelecionado, p)) pendentesWa++;
+      });
+
+      document.getElementById("statTotal").textContent = lista.length;
+      document.getElementById("statConfirmados").textContent = confirmados;
+      document.getElementById("statEspera").textContent = espera;
+      document.getElementById("statPendentesWa").textContent = pendentesWa;
+
+      const badgeNav = document.getElementById("badgePendentesNav");
+      badgeNav.textContent = pendentesWa;
+      badgeNav.classList.toggle("hidden", pendentesWa === 0);
+
+      const filtrada = lista
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => {
+          const st = (p.Status || "").toLowerCase();
+          const jaConsagrou = (p.JaConsagrei || "").toLowerCase();
+          const avisado = isAvisado(STATE.eventoSelecionado, p);
+
+          if (filtro === "nao_avisado" && avisado) return false;
+          if (filtro === "confirmado" && st.includes("espera")) return false;
+          if (filtro === "espera" && !st.includes("espera")) return false;
+          if (filtro === "primeira" && jaConsagrou !== "não" && jaConsagrou !== "nao") return false;
+
+          if (termo) {
+            const txt = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Telefone || ""}`.toLowerCase();
+            if (!txt.includes(termo)) return false;
+          }
+          return true;
+        });
+
+      const container = document.getElementById("listaInscritos");
+      if (filtrada.length === 0) {
+        container.innerHTML = `<div class="empty-state">Nenhuma inscrição encontrada neste filtro.</div>`;
+        return;
+      }
+
+      const apiConectada = !!getAdminApiUrl();
+
+      container.innerHTML = filtrada.map(({ p, idx }) => {
+        const st = p.Status || "Confirmado";
+        const isEspera = st.toLowerCase().includes("espera");
+        const avisado = isAvisado(STATE.eventoSelecionado, p);
+        const isPrimeira = (p.JaConsagrei || "").toLowerCase().startsWith("n");
+        const isNovo = STATE.alertasPendentes.some(
+          a => a.eventoId === STATE.eventoSelecionado &&
+               chavePessoa(STATE.eventoSelecionado, a.pessoa) === chavePessoa(STATE.eventoSelecionado, p)
+        );
+
+        return `
+          <div class="person-card ${isEspera ? "espera" : ""} ${isNovo ? "novo" : ""}">
+            <div class="person-top">
+              <div>
+                <div class="person-name">${idx + 1}. ${escapeHtml(p.NomeCompleto || "Sem nome")}</div>
+                <div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(formatarDataBr(p.DataCadastro))}</div>
+              </div>
+              <div class="badges">
+                ${isNovo ? `<span class="badge novo">NOVO</span>` : ""}
+                <span class="badge ${isEspera ? "espera" : ""}">${escapeHtml(st)}</span>
+                <span class="badge ${avisado ? "avisado" : "pendente"}">
+                  ${avisado ? "WA Avisado ✓" : "Falta WA"}
+                </span>
+              </div>
+            </div>
+
+            <div class="person-meta">
+              <span><i class="fas fa-id-card"></i> CPF: ${escapeHtml(p.CPF || "-")}</span>
+              <span><i class="fab fa-whatsapp"></i> Tel: ${escapeHtml(p.Telefone || "-")}</span>
+              <span><i class="fas fa-leaf"></i> Já consagrou: <strong>${escapeHtml(p.JaConsagrei || "Não")}</strong> ${isPrimeira ? "(1ª vez)" : ""}</span>
+            </div>
+
+            <div class="card-actions">
+              <button class="btn btn-wa btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx})">
+                <i class="fab fa-whatsapp"></i> WhatsApp
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="toggleAvisadoManual(${idx})">
+                <i class="fas fa-check-double"></i> ${avisado ? "Desmarcar WA" : "Marcar Avisado"}
+              </button>
+              ${isEspera && apiConectada ? `
+                <button class="btn btn-info btn-sm" onclick="promoverInscrito(${idx})">
+                  <i class="fas fa-arrow-up"></i> Promover vaga
+                </button>
+              ` : ""}
+              ${apiConectada ? `
+                <button class="btn btn-danger btn-sm" onclick="excluirInscrito(${idx})">
+                  <i class="fas fa-trash"></i> Excluir
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Ações de escrita via apps-script-admin.gs (com modo teste local para edição de eventos)
+    async function chamarAdminPost(payload) {
+      const apiUrl = getAdminApiUrl();
+      if (!apiUrl) {
+        if (payload.acao === "salvarEventosConfig") {
+          salvarEventosConfigLocal(payload.config);
+          return { ok: true, localMode: true };
+        }
+        throw new Error("Para excluir ou promover na planilha, conecte a URL do apps-script-admin.gs na aba Config.");
+      }
+
+      const fd = new FormData();
+      fd.append("user", STATE.user);
+      fd.append("pass", STATE.pass);
+      Object.keys(payload).forEach(k => {
+        const val = typeof payload[k] === "object" ? JSON.stringify(payload[k]) : payload[k];
+        fd.append(k, val);
+      });
+
+      const resp = await fetch(apiUrl, { method: "POST", body: fd });
+      const json = await resp.json();
+      if (!json.ok) throw new Error(json.error || "Erro na operação.");
+      return json;
+    }
+
+    async function excluirInscrito(idx) {
+      const pessoa = STATE.inscritos[idx];
+      if (!pessoa) return;
+      const nome = pessoa.NomeCompleto || "este participante";
+      if (!confirm(`Excluir a inscrição de "${nome}" de ${STATE.eventoSelecionado}?\n\nEsta ação remove a linha da planilha.`)) {
+        return;
+      }
+
+      try {
+        await chamarAdminPost({
+          acao: "excluirInscricao",
+          sheet: STATE.eventoSelecionado,
+          row: pessoa._row || "",
+          cpf: pessoa.CPF || "",
+          nome: pessoa.NomeCompleto || ""
+        });
+        mostrarToast("Inscrição excluída!");
+        await atualizarTudo(true);
+
+        const proximoEspera = STATE.inscritos.findIndex(p =>
+          (p.Status || "").toLowerCase().includes("espera")
+        );
+        if (proximoEspera >= 0) {
+          const prox = STATE.inscritos[proximoEspera];
+          if (confirm(`Existe fila de espera! Deseja promover "${prox.NomeCompleto}" para Confirmado agora?`)) {
+            await promoverInscrito(proximoEspera);
+          }
+        }
+      } catch (err) {
+        alert("Erro ao excluir: " + err.message);
+      }
+    }
+
+    async function promoverInscrito(idx) {
+      const pessoa = STATE.inscritos[idx];
+      if (!pessoa) return;
+      try {
+        await chamarAdminPost({
+          acao: "atualizarStatus",
+          sheet: STATE.eventoSelecionado,
+          row: pessoa._row || "",
+          cpf: pessoa.CPF || "",
+          nome: pessoa.NomeCompleto || "",
+          novoStatus: "Confirmado"
+        });
+        mostrarToast(`${pessoa.NomeCompleto} promovido para Confirmado!`);
+        await atualizarTudo(true);
+      } catch (err) {
+        alert("Erro ao promover: " + err.message);
+      }
+    }
+
+    // Aba Trabalhos / Eventos
+    function renderizarResumoEventos() {
+      const box = document.getElementById("listaResumoEventos");
+      if (!box) return;
+      const ordem = ["Evento1", "Evento2", "Evento3", "Evento4"];
+      box.innerHTML = ordem.map(id => {
+        const ev = STATE.eventosConfig[id] || EVENTOS_PADRAO[id];
+        const aberto = !!ev.ativo;
+        return `
+          <div class="person-card ${aberto ? "" : "espera"}" style="padding:12px;">
+            <div class="person-top" style="margin-bottom:6px;">
+              <div>
+                <div class="person-name">${escapeHtml(id)} — ${escapeHtml(ev.titulo || "")}</div>
+                <div style="font-size:0.8rem;color:var(--muted);">
+                  Data: ${escapeHtml(ev.data || "A Definir")} • Valor: ${ev.valor ? "R$ " + escapeHtml(ev.valor) : "A Definir"}
+                </div>
+              </div>
+              <span class="badge ${aberto ? "avisado" : "pendente"}">
+                ${aberto ? "Aberto" : "Fechado"}
+              </span>
+            </div>
+            <div class="card-actions" style="padding-top:8px;">
+              <button type="button" class="btn ${aberto ? "btn-danger" : "btn-primary"} btn-sm" onclick="alternarStatusEvento('${id}')">
+                <i class="fas ${aberto ? "fa-lock" : "fa-lock-open"}"></i> ${aberto ? "Fechar Evento" : "Abrir Evento"}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="selecionarEventoParaEdicao('${id}')">
+                <i class="fas fa-edit"></i> Editar dados
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selecionarEventoParaEdicao(eventoId) {
+      document.getElementById("editEventoId").value = eventoId;
+      preencherFormEvento(eventoId);
+      document.getElementById("cardEditorEvento").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function alternarStatusEvento(eventoId) {
+      const atual = STATE.eventosConfig[eventoId] || EVENTOS_PADRAO[eventoId];
+      const novoAtivo = !atual.ativo;
+      STATE.eventosConfig[eventoId] = Object.assign({}, atual, { ativo: novoAtivo });
+
+      try {
+        const res = await chamarAdminPost({
+          acao: "salvarEventosConfig",
+          config: STATE.eventosConfig
+        });
+        atualizarNomesSelectEventos();
+        renderizarResumoEventos();
+        if (document.getElementById("editEventoId").value === eventoId) {
+          document.getElementById("evAtivo").checked = novoAtivo;
+        }
+        mostrarToast(
+          res.localMode
+            ? `${eventoId} ${novoAtivo ? "aberto" : "fechado"} (teste local neste navegador)!`
+            : `${eventoId} ${novoAtivo ? "aberto" : "fechado"}!`
+        );
+      } catch (err) {
+        STATE.eventosConfig[eventoId].ativo = !novoAtivo;
+        alert(err.message);
+      }
+    }
+
+    function preencherFormEvento(eventoId) {
+      const ev = STATE.eventosConfig[eventoId] || EVENTOS_PADRAO[eventoId];
+      if (!ev) return;
+      document.getElementById("evAtivo").checked = !!ev.ativo;
+      document.getElementById("evTitulo").value = ev.titulo || "";
+      document.getElementById("evSubtitulo").value = ev.subtitulo || "";
+      document.getElementById("evData").value = ev.data || "";
+      document.getElementById("evValor").value = ev.valor || "";
+      document.getElementById("evChegada").value = ev.horaChegada || "";
+      document.getElementById("evInicio").value = ev.horaInicio || "";
+      document.getElementById("evTempo").value = ev.tempoRitual || "";
+      document.getElementById("evPix").value = ev.pix || "";
+      document.getElementById("evFavorecido").value = ev.favorecido || "";
+      document.getElementById("evObservacaoPix").value = ev.observacaoPix || "";
+      document.getElementById("evAvisoEncontro").value = ev.avisoEncontro || "";
+      document.getElementById("evLocal").value = ev.local || "";
+      document.getElementById("evDescricao").value = ev.descricao || "";
+    }
+
+    document.getElementById("editEventoId").addEventListener("change", (e) => {
+      preencherFormEvento(e.target.value);
+    });
+
+    document.getElementById("btnSalvarEvento").addEventListener("click", async () => {
+      const id = document.getElementById("editEventoId").value;
+      const btn = document.getElementById("btnSalvarEvento");
+      const atualizado = Object.assign({}, STATE.eventosConfig[id] || EVENTOS_PADRAO[id], {
+        ativo: document.getElementById("evAtivo").checked,
+        titulo: document.getElementById("evTitulo").value.trim(),
+        subtitulo: document.getElementById("evSubtitulo").value.trim(),
+        data: document.getElementById("evData").value.trim(),
+        valor: document.getElementById("evValor").value.trim(),
+        horaChegada: document.getElementById("evChegada").value.trim(),
+        horaInicio: document.getElementById("evInicio").value.trim(),
+        tempoRitual: document.getElementById("evTempo").value.trim(),
+        pix: document.getElementById("evPix").value.trim(),
+        favorecido: document.getElementById("evFavorecido").value.trim(),
+        observacaoPix: document.getElementById("evObservacaoPix").value.trim(),
+        avisoEncontro: document.getElementById("evAvisoEncontro").value.trim(),
+        local: document.getElementById("evLocal").value.trim(),
+        descricao: document.getElementById("evDescricao").value.trim()
+      });
+
+      STATE.eventosConfig[id] = atualizado;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+
+      try {
+        const res = await chamarAdminPost({
+          acao: "salvarEventosConfig",
+          config: STATE.eventosConfig
+        });
+        atualizarNomesSelectEventos();
+        renderizarResumoEventos();
+        mostrarToast(
+          res.localMode
+            ? "Salvo no teste local deste navegador!"
+            : "Trabalho salvo com sucesso!"
+        );
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Salvar Alterações do Trabalho';
+      }
+    });
+
+    // Aba Cadastros & Termo A4
+    async function carregarCadastros() {
+      const container = document.getElementById("listaCadastros");
+      container.innerHTML = '<div class="empty-state">Carregando cadastros...</div>';
+
+      try {
+        const apiUrl = getAdminApiUrl();
+        let dados = [];
+
+        if (apiUrl) {
+          const resp = await fetch(
+            `${apiUrl}?acao=listarCadastros&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
+          );
+          const json = await resp.json();
+          if (!json.ok) throw new Error(json.error || "Erro ao buscar cadastros.");
+          dados = json.dados || [];
+        } else {
+          const resp = await fetch(APP_CONFIG.SCRIPT_TERMO_URL);
+          dados = await resp.json();
+        }
+
+        STATE.cadastros = (Array.isArray(dados) ? dados : []).sort((a, b) =>
+          (a.NomeCompleto || "").localeCompare(b.NomeCompleto || "")
+        );
+        renderizarCadastros();
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state">Erro ao carregar cadastros: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderizarCadastros() {
+      const termo = document.getElementById("buscaCadastros").value.trim().toLowerCase();
+      const filtrados = STATE.cadastros
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => {
+          if (!termo) return true;
+          const texto = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Email || ""} ${p.Telefone || ""}`.toLowerCase();
+          return texto.includes(termo);
+        });
+
+      document.getElementById("totalCadastrosBadge").textContent = `${filtrados.length} cadastro(s)`;
+
+      const container = document.getElementById("listaCadastros");
+      if (filtrados.length === 0) {
+        container.innerHTML = '<div class="empty-state">Nenhum cadastro encontrado.</div>';
+        return;
+      }
+
+      const apiConectada = !!getAdminApiUrl();
+
+      container.innerHTML = filtrados.map(({ p, idx }) => {
+        const telLimpo = (p.Telefone || "").toString().replace(/\D/g, "");
+        const waHref = (telLimpo.length === 10 || telLimpo.length === 11)
+          ? `https://wa.me/55${telLimpo}`
+          : "";
+
+        return `
+          <div class="person-card">
+            <div class="person-top">
+              <div>
+                <div class="person-name">${escapeHtml(p.NomeCompleto || "Sem nome")}</div>
+                <div style="font-size:0.78rem;color:var(--muted);">Cadastro: ${escapeHtml(formatarDataBr(p.DataCadastro))}</div>
+              </div>
+              <span class="badge">${escapeHtml(p.Ayahuasca || "Não inf.")}</span>
+            </div>
+            <div class="person-meta">
+              <span><i class="fas fa-id-card"></i> CPF: ${escapeHtml(p.CPF || "-")} | RG: ${escapeHtml(p.RG || "-")}</span>
+              <span><i class="fas fa-phone"></i> ${escapeHtml(p.Telefone || "-")}</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-outline btn-sm" onclick="verFichaCadastro(${idx})">
+                <i class="fas fa-eye"></i> Ficha
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="imprimirTermo(${idx})">
+                <i class="fas fa-print"></i> Termo A4
+              </button>
+              ${waHref ? `
+                <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank">
+                  <i class="fab fa-whatsapp"></i> Zap
+                </a>
+              ` : ""}
+              ${apiConectada ? `
+                <button class="btn btn-danger btn-sm" onclick="excluirCadastroGeral(${idx})">
+                  <i class="fas fa-trash"></i>
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function verFichaCadastro(idx) {
+      const p = STATE.cadastros[idx];
+      if (!p) return;
+      document.getElementById("modalTitulo").textContent = p.NomeCompleto || "Ficha";
+      const campos = [
+        ["Data Cadastro", formatarDataBr(p.DataCadastro)],
+        ["E-mail", p.Email],
+        ["CPF", p.CPF],
+        ["RG", p.RG],
+        ["Telefone", p.Telefone],
+        ["Nascimento", `${formatarDataBr(p.DataNascimento)} — ${p.LocalNascimento || ""}`],
+        ["Endereço", p.Endereco],
+        ["Estado Civil", p.EstadoCivil],
+        ["Experiência Ayahuasca", p.Ayahuasca],
+        ["Intenção", p.Intencao],
+        ["Saúde", p.Saude],
+        ["Dependência Química", p.Dependencia]
+      ];
+      document.getElementById("modalCorpo").innerHTML = campos.map(([k, v]) =>
+        `<div class="detail-row"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v || "-")}</div>`
+      ).join("");
+      document.getElementById("modalDetalhes").classList.remove("hidden");
+    }
+
+    function fecharModal() {
+      document.getElementById("modalDetalhes").classList.add("hidden");
+    }
+
+    function imprimirTermo(idx) {
+      const p = STATE.cadastros[idx];
+      if (!p) return;
+      const janela = window.open("", "_blank");
+      if (!janela) {
+        alert("Permita pop-ups para imprimir o termo.");
+        return;
+      }
+
+      janela.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Termo - ${escapeHtml(p.NomeCompleto || "")}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.45; color: #222; }
+            .header { text-align: center; margin-bottom: 24px; border-bottom: 2px solid #2E8B57; padding-bottom: 12px; }
+            .dados { background: #f8f9fa; padding: 18px; margin: 15px 0; border-radius: 8px; border-left: 4px solid #2E8B57; }
+            .campo { margin: 8px 0; }
+            .campo strong { display: inline-block; min-width: 220px; }
+            .assinatura { margin-top: 80px; text-align: center; }
+            .linha { border-top: 1px solid #000; width: 320px; margin: 0 auto 8px; }
+            .btn { background: #2E8B57; color: #fff; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; margin: 20px auto; display: block; font-size: 15px; }
+            @media print { .no-print { display: none; } body { margin: 12mm; } }
+            @page { size: A4; margin: 18mm; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h2>INSTITUTO XAMÂNICO MISTÉRIO DA JIBÓIA</h2>
+            <h3>Termo de Cadastro e Consentimento</h3>
+          </div>
+          <div class="dados">
+            <div class="campo"><strong>Nome Completo:</strong> ${escapeHtml(p.NomeCompleto || "")}</div>
+            <div class="campo"><strong>CPF:</strong> ${escapeHtml(p.CPF || "")}</div>
+            <div class="campo"><strong>RG:</strong> ${escapeHtml(p.RG || "")}</div>
+            <div class="campo"><strong>E-mail:</strong> ${escapeHtml(p.Email || "")}</div>
+            <div class="campo"><strong>Telefone:</strong> ${escapeHtml(p.Telefone || "")}</div>
+            <div class="campo"><strong>Data Nascimento:</strong> ${escapeHtml(formatarDataBr(p.DataNascimento))}</div>
+            <div class="campo"><strong>Local Nascimento:</strong> ${escapeHtml(p.LocalNascimento || "")}</div>
+            <div class="campo"><strong>Endereço:</strong> ${escapeHtml(p.Endereco || "")}</div>
+            <div class="campo"><strong>Estado Civil:</strong> ${escapeHtml(p.EstadoCivil || "")}</div>
+            <div class="campo"><strong>Experiência Ayahuasca:</strong> ${escapeHtml(p.Ayahuasca || "")}</div>
+            <div class="campo"><strong>Intenção:</strong> ${escapeHtml(p.Intencao || "")}</div>
+            <div class="campo"><strong>Questões de Saúde:</strong> ${escapeHtml(p.Saude || "")}</div>
+          </div>
+          <div class="assinatura">
+            <div class="linha"></div>
+            <p>Assinatura do Participante</p>
+            <p>Data: ___/___/_______</p>
+          </div>
+          <button class="btn no-print" onclick="window.print()">🖨️ Imprimir Termo</button>
+        </body>
+        </html>
+      `);
+      janela.document.close();
+    }
+
+    async function excluirCadastroGeral(idx) {
+      const p = STATE.cadastros[idx];
+      if (!p) return;
+      if (!confirm(`Excluir o cadastro geral de "${p.NomeCompleto}" da aba Página1?`)) return;
+      try {
+        await chamarAdminPost({
+          acao: "excluirCadastro",
+          row: p._row || "",
+          cpf: p.CPF || "",
+          nome: p.NomeCompleto || ""
+        });
+        mostrarToast("Cadastro excluído!");
+        await carregarCadastros();
+      } catch (err) {
+        alert("Erro ao excluir: " + err.message);
+      }
+    }
+
+    function exportarCadastrosExcel() {
+      if (!STATE.cadastros.length) return mostrarToast("Nenhum dado para exportar.");
+      const limpos = STATE.cadastros.map(({ _row, ...resto }) => resto);
+      const ws = XLSX.utils.json_to_sheet(limpos);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Cadastros");
+      XLSX.writeFile(wb, "cadastros-misterio-jiboia.xlsx");
+    }
+
+    function exportarCadastrosPDF() {
+      if (!STATE.cadastros.length) return mostrarToast("Nenhum dado para exportar.");
+      const el = document.createElement("div");
+      el.innerHTML = `
+        <h2 style="font-family:Arial;color:#2E8B57;">Cadastros - Mistério da Jibóia</h2>
+        <table border="1" cellspacing="0" cellpadding="6" style="width:100%;font-family:Arial;font-size:11px;border-collapse:collapse;">
+          <thead><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>E-mail</th><th>Ayahuasca</th></tr></thead>
+          <tbody>
+            ${STATE.cadastros.map(p => `
+              <tr>
+                <td>${escapeHtml(p.NomeCompleto || "")}</td>
+                <td>${escapeHtml(p.CPF || "")}</td>
+                <td>${escapeHtml(p.Telefone || "")}</td>
+                <td>${escapeHtml(p.Email || "")}</td>
+                <td>${escapeHtml(p.Ayahuasca || "")}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+      html2pdf().set({
+        margin: 0.4,
+        filename: "cadastros-misterio-jiboia.pdf",
+        jsPDF: { unit: "in", format: "a4", orientation: "landscape" }
+      }).from(el).save();
+    }
+
+    // Eventos UI
+    document.getElementById("selectEvento").addEventListener("change", (e) => {
+      STATE.eventoSelecionado = e.target.value;
+      STATE.inscritos = STATE.inscritosPorEvento[STATE.eventoSelecionado] || [];
+      renderizarInscritos();
+    });
+
+    document.getElementById("buscaInscritos").addEventListener("input", renderizarInscritos);
+    document.getElementById("buscaCadastros").addEventListener("input", renderizarCadastros);
+
+    document.getElementById("filtrosInscritos").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      document.querySelectorAll("#filtrosInscritos .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      STATE.filtroInscritos = btn.dataset.filtro;
+      renderizarInscritos();
+    });
+
+    document.getElementById("btnRefresh").addEventListener("click", () => atualizarTudo(false));
+
+    document.getElementById("btnNotif").addEventListener("click", async () => {
+      tocarSomAlerta();
+      if ("Notification" in window && Notification.permission !== "granted") {
+        const perm = await Notification.requestPermission();
+        mostrarToast(perm === "granted" ? "Notificações ativadas!" : "Som ativado no aplicativo.");
+      } else {
+        mostrarToast("Alertas e som ativos.");
+      }
+    });
+
+    document.getElementById("btnSalvarConfigApi").addEventListener("click", () => {
+      const url = document.getElementById("configApiUrl").value.trim();
+      localStorage.setItem("mj_admin_api_url", url);
+      document.getElementById("setupNotice").classList.toggle("hidden", !!url);
+      mostrarToast("URL salva! Recarregando dados...");
+      atualizarTudo(false);
+    });
+
+    function iniciarPolling() {
+      clearInterval(STATE.pollingTimer);
+      STATE.pollingTimer = setInterval(() => {
+        if (document.getElementById("toggleAutoRefresh").checked && !document.hidden) {
+          atualizarTudo(true);
+        }
+      }, 30000);
+    }
+
+    document.getElementById("toggleAutoRefresh").addEventListener("change", (e) => {
+      const ativo = e.target.checked;
+      document.getElementById("liveDot").style.background = ativo ? "#4ADE80" : "#94A3B8";
+      document.getElementById("liveStatusText").textContent = ativo ? "Monitorando inscrições" : "Monitoramento pausado";
+    });
+
+    // Restaura sessão na mesma aba
+    (function restaurarSessao() {
+      const raw = sessionStorage.getItem("mj_session");
+      if (!raw) return;
+      try {
+        const s = JSON.parse(raw);
+        if (s && s.user) {
+          STATE.user = s.user;
+          STATE.pass = s.pass;
+          iniciarApp();
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Instituto Xamânico Mistério da Jibóia</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="config.js"></script>
+
+  <style>
+    :root {
+      --primary: #2E8B57;
+      --primary-dark: #26734a;
+      --text: #2C3E50;
+      --text-light: #7F8C8D;
+      --white: #FFFFFF;
+      --border: #E1E8ED;
+      --success: #27AE60;
+      --error: #E74C3C;
+      --shadow: 0 4px 20px rgba(0,0,0,0.1);
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        linear-gradient(rgba(27, 94, 32, 0.85), rgba(46, 125, 50, 0.85)),
+        url('https://images.unsplash.com/photo-1661923031414-04772921470e?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0') center/cover fixed;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 40px; color: var(--white); }
+    .header h1 { font-size: 2.5rem; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+    .header p { font-size: 1.1rem; opacity: 0.9; }
+
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    .event-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .event-card.active { border-color: var(--primary); }
+    .event-card.active:hover { transform: translateY(-5px); box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+    .event-card.inactive { opacity: 0.65; filter: grayscale(30%); }
+    .event-card.inactive::before {
+      content: "Evento Indisponível";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      font-weight: bold;
+      z-index: 10;
+      font-size: 0.9rem;
+    }
+    .event-card.inactive .btn { pointer-events: none; }
+
+    .event-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: var(--white);
+      padding: 25px;
+      text-align: center;
+    }
+    .event-card.inactive .event-header { background: linear-gradient(135deg, #7F8C8D, #95a5a6); }
+    .event-header h3 { font-size: 1.4rem; margin-bottom: 10px; }
+
+    .event-date {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.2);
+      padding: 8px 16px;
+      border-radius: 50px;
+      font-size: 0.9rem;
+    }
+
+    .event-body { padding: 25px; display: flex; flex-direction: column; flex: 1; }
+    .event-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 50px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 15px;
+      align-self: flex-start;
+    }
+    .status-open { background: rgba(39, 174, 96, 0.1); color: var(--success); border: 1px solid var(--success); }
+    .status-closed { background: rgba(231, 76, 60, 0.1); color: var(--error); border: 1px solid var(--error); }
+
+    .contribution-info {
+      text-align: center;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: rgba(46, 139, 87, 0.05);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .contribution-amount { font-size: 1.35rem; font-weight: bold; color: var(--primary); margin-bottom: 8px; }
+    .contribution-details { font-size: 0.9rem; color: var(--text); line-height: 1.4; }
+
+    .highlight { font-weight: 700; color: var(--primary); }
+    .time-info {
+      background: rgba(243, 156, 18, 0.05);
+      padding: 15px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(243, 156, 18, 0.2);
+      margin-bottom: 20px;
+    }
+    .time-item { margin-bottom: 6px; font-size: 0.9rem; }
+    .info-item { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--text-light); }
+    .info-item i { color: var(--primary); width: 20px; }
+    .event-description { color: var(--text); margin-bottom: 20px; }
+
+    .feature-list { list-style: none; margin-bottom: 20px; }
+    .feature-list li { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .feature-list li::before { content: "✓"; color: var(--success); font-weight: bold; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 24px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      width: 100%;
+      margin-top: auto;
+      transition: all 0.3s ease;
+    }
+    .btn-primary { background: var(--primary); color: var(--white); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-disabled { background: var(--text-light); color: var(--white); opacity: 0.6; cursor: not-allowed; }
+
+    @media (max-width: 1024px) {
+      .events-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    }
+
+    @media (max-width: 680px) {
+      body { padding: 14px; background-attachment: scroll; }
+      .header h1 { font-size: 1.9rem; }
+      .events-grid { grid-template-columns: 1fr; gap: 18px; }
+      .event-header, .event-body { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1><i class="fas fa-calendar-alt"></i> Nossos Eventos</h1>
+      <p>Escolha o evento que deseja participar</p>
+    </div>
+
+    <div class="events-grid" id="eventsGrid"></div>
+  </div>
+
+  <script>
+    function renderizarEventos(eventosMap) {
+      const grid = document.getElementById("eventsGrid");
+      const ordem = ["Evento1", "Evento2", "Evento3", "Evento4"];
+
+      grid.innerHTML = ordem.map(id => {
+        const ev = eventosMap[id];
+        const ativo = !!ev.ativo;
+
+        return `
+          <div class="event-card ${ativo ? "active" : "inactive"}">
+            <div class="event-header">
+              <h3>${escapeHtml(ev.titulo)}</h3>
+              <div class="event-date">
+                <i class="fas fa-calendar"></i><b>${escapeHtml(ev.data || ev.subtitulo || "A Definir")}</b>
+              </div>
+            </div>
+            <div class="event-body">
+              <div class="event-status ${ativo ? "status-open" : "status-closed"}">
+                <i class="fas ${ativo ? "fa-check-circle" : "fa-times-circle"}"></i>
+                ${ativo ? "Evento Aberto" : "Evento Indisponível"}
+              </div>
+
+              <div class="contribution-info">
+                <div class="contribution-amount">
+                  Contribuição de: <span class="highlight">${ev.valor ? "R$ " + escapeHtml(ev.valor) : "A Definir"}</span>
+                </div>
+                <div class="contribution-details">
+                  <span class="highlight">Pix: ${escapeHtml(ev.pix)}</span><br>
+                  <b>${escapeHtml(ev.favorecido)}</b><br>
+                  <span class="highlight">${escapeHtml(ev.observacaoPix || "(Enviar comprovante)")}</span>
+                </div>
+              </div>
+
+              <div class="time-info">
+                <div class="time-item"><span class="highlight">Horário de chegada:</span> <b>${escapeHtml(ev.horaChegada)}</b></div>
+                <div class="time-item"><span class="highlight">Horário de Início:</span> <b>${escapeHtml(ev.horaInicio)}</b></div>
+                <div class="time-item"><span class="highlight">Tempo de Ritual:</span> <b>${escapeHtml(ev.tempoRitual)}</b></div>
+              </div>
+
+              <div class="info-item">
+                <i class="fas fa-map-marker-alt"></i>
+                <span><b>${escapeHtml(ev.local)}</b></span>
+              </div>
+
+              <div class="event-description">${escapeHtml(ev.descricao)}</div>
+
+              <ul class="feature-list">
+                <li><span class="highlight">Não esqueça de trazer os itens abaixo</span></li>
+                <li><b>Travesseiro e uma manta para seu maior conforto</b></li>
+                <li><b>Garrafa d'água</b></li>
+                <li><b>Um rolo de papel higiênico</b></li>
+                <li><b>Venha com roupa leve de cor clara</b></li>
+              </ul>
+
+              <a href="${escapeHtml(ev.pagina)}" class="btn ${ativo ? "btn-primary" : "btn-disabled"}">
+                <i class="fas ${ativo ? "fa-sign-in-alt" : "fa-times-circle"}"></i>
+                ${ativo ? "Inscrever-se neste Evento" : "Evento Indisponível"}
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    renderizarEventos(EVENTOS_PADRAO);
+    carregarEventosMesclados().then(renderizarEventos);
+  </script>
+</body>
+</html>
