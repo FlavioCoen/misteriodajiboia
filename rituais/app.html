@@ -632,6 +632,12 @@
         <button class="btn btn-info btn-sm" onclick="abrirAba('config')">Configurar</button>
       </div>
 
+      <!-- ALERTA DE ATUALIZAÇÃO DO APP -->
+      <div id="updateAppBanner" class="notice-setup hidden" style="background:#DCFCE7;border-color:#22C55E;color:#14532D;">
+        <span><i class="fas fa-download"></i> <strong>Nova versão do aplicativo disponível!</strong></span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="atualizarAplicativo()">Atualizar agora</button>
+      </div>
+
       <!-- ALERTA DE NOVAS INSCRIÇÕES -->
       <div id="alertBanner" class="alert-banner hidden">
         <div class="alert-header">
@@ -835,6 +841,9 @@
           </label>
 
           <div style="display:grid;gap:8px;margin-top:12px;">
+            <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.27.2</span>)
+            </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
             </button>
@@ -918,12 +927,40 @@
       deferredInstallPrompt: null
     };
 
+    const APP_VERSION = "2026.11.27.2";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
 
-    // PWA Service Worker & Install Prompt
+    // PWA Service Worker & Atualização de Versão
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=" + APP_VERSION).catch(() => {});
+    }
+
+    async function verificarVersaoApp() {
+      try {
+        const resp = await fetch(`version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) return;
+        const info = await resp.json();
+        if (info && info.version && info.version !== APP_VERSION) {
+          document.getElementById("updateAppBanner").classList.remove("hidden");
+        }
+      } catch (_) {}
+    }
+
+    async function atualizarAplicativo() {
+      mostrarToast("Buscando versão mais recente...");
+      try {
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (_) {}
+      const base = window.location.pathname.split("/").pop() || "app.html";
+      window.location.replace(`${base}?v=${Date.now()}`);
     }
 
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -1022,6 +1059,7 @@
       document.getElementById("setupNotice").classList.toggle("hidden", !!apiUrl);
 
       await atualizarTudo(false);
+      verificarVersaoApp();
       iniciarPolling();
     }
 
@@ -1385,7 +1423,7 @@
       const pessoa = STATE.inscritos[idx];
       if (!pessoa) return;
       const nome = pessoa.NomeCompleto || "este participante";
-      if (!confirm(`Excluir a inscrição de "${nome}" de ${STATE.eventoSelecionado}?\n\nEsta ação remove a linha da planilha.`)) {
+      if (!confirm(`Remover "${nome}" apenas da lista do evento ${STATE.eventoSelecionado}?\n\nO cadastro geral desta pessoa na planilha continuará salvo para os próximos rituais.`)) {
         return;
       }
 
@@ -1642,11 +1680,6 @@
                   <i class="fab fa-whatsapp"></i> Zap
                 </a>
               ` : ""}
-              ${apiConectada ? `
-                <button class="btn btn-danger btn-sm" onclick="excluirCadastroGeral(${idx})">
-                  <i class="fas fa-trash"></i>
-                </button>
-              ` : ""}
             </div>
           </div>
         `;
@@ -1738,24 +1771,6 @@
         </html>
       `);
       janela.document.close();
-    }
-
-    async function excluirCadastroGeral(idx) {
-      const p = STATE.cadastros[idx];
-      if (!p) return;
-      if (!confirm(`Excluir o cadastro geral de "${p.NomeCompleto}" da aba Página1?`)) return;
-      try {
-        await chamarAdminPost({
-          acao: "excluirCadastro",
-          row: p._row || "",
-          cpf: p.CPF || "",
-          nome: p.NomeCompleto || ""
-        });
-        mostrarToast("Cadastro excluído!");
-        await carregarCadastros();
-      } catch (err) {
-        alert("Erro ao excluir: " + err.message);
-      }
     }
 
     function exportarCadastrosExcel() {
