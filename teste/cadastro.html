@@ -83,6 +83,33 @@
     .erro { background: rgba(231,76,60,0.1); color: var(--error); border: 2px solid var(--error); }
     .carregando { background: rgba(243,156,18,0.1); color: var(--warning); border: 2px solid var(--warning); }
     .required::after { content: " *"; color: var(--error); }
+    .hidden { display: none !important; }
+    .step-banner {
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+      border: 2px solid #F59E0B;
+      color: #78350F;
+      padding: 16px;
+      border-radius: var(--radius);
+      margin-bottom: 22px;
+      text-align: center;
+    }
+    .step-banner strong { display: block; font-size: 1.08rem; margin-bottom: 4px; color: #92400E; }
+    .alerta-passo2 {
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+      border: 3px solid #D97706;
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      text-align: center;
+      color: #78350F;
+      margin-top: 12px;
+    }
+    .alerta-passo2 h2 { color: #92400E; font-size: 1.3rem; margin-bottom: 10px; }
+    .alerta-passo2 p { margin-bottom: 12px; font-size: 0.98rem; }
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+    .btn-pulse { animation: pulseBtn 1.5s infinite; }
     @media (max-width: 640px) { .form-card { padding: 20px; } }
   </style>
 </head>
@@ -94,10 +121,14 @@
     </div>
 
     <div class="form-card">
-      <div class="intro-text">
-        <p>Preencha as informações abaixo para realizar seu cadastro.</p>
-        <p>É necessário preencher <strong>todos os campos</strong> com informações <strong>completas e corretas</strong>.</p>
-        <p>Este cadastro é feito <strong>apenas uma vez</strong>. Depois, para se inscrever nos trabalhos, basta informar seu <strong>CPF</strong>.</p>
+      <div id="stepBanner" class="step-banner">
+        <strong><i class="fas fa-exclamation-circle"></i> <span id="stepTitulo">Passo 1 de 2 — Ficha Cadastral</span></strong>
+        <span id="stepDesc">Este cadastro é apenas sua ficha inicial. Ao terminar, você ainda precisa confirmar sua vaga no evento!</span>
+      </div>
+
+      <div id="introText" class="intro-text">
+        <p>Preencha suas informações pessoais e anamnese abaixo (este cadastro é feito <strong>apenas uma vez</strong>).</p>
+        <p>Revise com atenção antes de enviar.</p>
       </div>
 
       <form id="formCadastro">
@@ -243,21 +274,50 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">
-          <i class="fas fa-paper-plane"></i> Enviar Cadastro
+        <button type="submit" id="btnEnviarCadastro" class="btn btn-primary">
+          <i class="fas fa-paper-plane"></i> <span id="btnEnviarTexto">Enviar Cadastro</span>
         </button>
       </form>
 
       <div id="mensagem"></div>
 
-      <button id="btnVoltar" class="btn btn-success" onclick="window.location.href='evento.html'" style="display: none;">
-        <i class="fas fa-arrow-left"></i> Voltar para a Inscrição
-      </button>
+      <div id="painelProximoPasso" class="alerta-passo2 hidden">
+        <h2><i class="fas fa-exclamation-triangle"></i> FALTA 1 ÚLTIMO PASSO!</h2>
+        <p><strong>Seu cadastro pessoal foi salvo, mas você AINDA NÃO ESTÁ INSCRITO(A) na cerimônia!</strong></p>
+        <p id="textoContagem">Levando você para confirmar sua vaga agora...</p>
+        <button id="btnVoltar" class="btn btn-success btn-pulse" type="button">
+          <i class="fas fa-arrow-right"></i> CONFIRMAR MINHA VAGA AGORA (PASSO 2)
+        </button>
+      </div>
     </div>
   </div>
 
   <script>
     const scriptURL = APP_CONFIG.SCRIPT_CADASTRO_EVENTO_URL;
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const retornoParam = (paramsUrl.get("retorno") || "").trim();
+    const paginaRetorno = /^evento[1-4]\.html$/.test(retornoParam) ? retornoParam : "";
+    const cpfInicial = paramsUrl.get("cpf") || "";
+
+    if (cpfInicial) {
+      document.getElementById("cpf").value = formatarCpfInput(cpfInicial);
+    }
+
+    if (paginaRetorno) {
+      document.getElementById("stepTitulo").textContent = "Passo 1 de 2 — Cadastro Inicial";
+      document.getElementById("stepDesc").innerHTML =
+        "Atenção: este formulário <strong>ainda não confirma sua vaga</strong>. Ao enviar, você irá direto para o <strong>Passo 2 (Confirmar Inscrição)</strong>.";
+      document.getElementById("btnEnviarTexto").textContent = "Salvar Cadastro e Ir para Inscrição (Passo 2) →";
+    }
+
+    function irParaInscricao(cpfTexto) {
+      const destino = paginaRetorno || "evento.html";
+      if (paginaRetorno && cpfTexto) {
+        window.location.href = `${destino}?cpf=${encodeURIComponent(cpfTexto)}&auto=1`;
+      } else {
+        window.location.href = destino;
+      }
+    }
 
     document.getElementById("cpf").addEventListener("input", (e) => {
       e.target.value = formatarCpfInput(e.target.value);
@@ -271,8 +331,10 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
       e.preventDefault();
 
       const mensagemDiv = document.getElementById("mensagem");
+      const painelPasso2 = document.getElementById("painelProximoPasso");
       const btnVoltar = document.getElementById("btnVoltar");
-      const cpfLimpo = document.getElementById("cpf").value.replace(/\D/g, "");
+      const cpfFormatado = document.getElementById("cpf").value.trim();
+      const cpfLimpo = cpfFormatado.replace(/\D/g, "");
 
       if (cpfLimpo.length !== 11) {
         mensagemDiv.textContent = "⚠️ Digite um CPF válido com 11 dígitos.";
@@ -287,33 +349,62 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...';
 
-      let cpf = document.getElementById("cpf").value.trim();
-      cpf = "'" + cpf;
+      const cpfParaPlanilha = "'" + cpfFormatado;
 
       try {
-        const check = await fetch(`${scriptURL}?cpf=${encodeURIComponent(cpf)}`);
+        const check = await fetch(`${scriptURL}?cpf=${encodeURIComponent(cpfParaPlanilha)}`);
         const duplicado = await check.text();
 
         if (duplicado.includes("DUPLICADO")) {
-          mensagemDiv.textContent = "⚠️ Já existe um cadastro com este CPF.";
+          mensagemDiv.innerHTML = `
+            <div>⚠️ Já existe um cadastro com este CPF! Você não precisa cadastrar de novo.</div>
+            <button type="button" id="btnJaCadastradoIr" class="btn btn-success" style="margin-top:12px;">
+              <i class="fas fa-check-circle"></i> Clique aqui para Confirmar sua Vaga com este CPF →
+            </button>
+          `;
           mensagemDiv.className = "erro";
+          document.getElementById("btnJaCadastradoIr").addEventListener("click", () => irParaInscricao(cpfFormatado));
           return;
         }
 
-        mensagemDiv.textContent = "Enviando dados...";
+        mensagemDiv.textContent = "Salvando sua ficha...";
         mensagemDiv.className = "carregando";
 
         const formData = new FormData(e.target);
-        formData.set("cpf", cpf);
+        formData.set("cpf", cpfParaPlanilha);
 
         const resposta = await fetch(scriptURL, { method: "POST", body: formData });
         const resultado = await resposta.text();
 
         if (resposta.ok) {
-          mensagemDiv.textContent = "✓ " + resultado;
-          mensagemDiv.className = "sucesso";
-          e.target.reset();
-          btnVoltar.style.display = "inline-flex";
+          document.getElementById("formCadastro").classList.add("hidden");
+          document.getElementById("introText").classList.add("hidden");
+          document.getElementById("stepBanner").classList.add("hidden");
+          mensagemDiv.textContent = "";
+          mensagemDiv.className = "";
+
+          painelPasso2.classList.remove("hidden");
+          btnVoltar.onclick = () => irParaInscricao(cpfFormatado);
+
+          if (paginaRetorno) {
+            let seg = 3;
+            const txtEl = document.getElementById("textoContagem");
+            txtEl.textContent = `Levando você para confirmar sua vaga em ${seg} segundos...`;
+            const timer = setInterval(() => {
+              seg--;
+              if (seg <= 0) {
+                clearInterval(timer);
+                irParaInscricao(cpfFormatado);
+              } else {
+                txtEl.textContent = `Levando você para confirmar sua vaga em ${seg} segundo(s)...`;
+              }
+            }, 1000);
+          } else {
+            document.getElementById("textoContagem").textContent =
+              "Clique no botão abaixo para escolher o evento e confirmar sua vaga:";
+            btnVoltar.innerHTML = '<i class="fas fa-calendar-check"></i> ESCOLHER EVENTO E CONFIRMAR VAGA →';
+          }
+
           window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
           throw new Error(resultado || "Erro na requisição");
@@ -323,7 +414,9 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         mensagemDiv.className = "erro";
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar Cadastro';
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> <span id="btnEnviarTexto">' +
+          (paginaRetorno ? "Salvar Cadastro e Ir para Inscrição (Passo 2) →" : "Enviar Cadastro") +
+          "</span>";
       }
     });
   </script>

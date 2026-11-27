@@ -153,6 +153,54 @@ body {
 
 .required::after { content: " *"; color: var(--error); }
 
+.step-banner {
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  border: 2px solid #F59E0B;
+  color: #78350F;
+  padding: 16px;
+  border-radius: var(--radius);
+  margin-bottom: 22px;
+  text-align: center;
+  font-size: 0.96rem;
+}
+
+.step-banner strong { display: block; font-size: 1.08rem; margin-bottom: 4px; color: #92400E; }
+
+.choice-box {
+  background: #F8FAFC;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.choice-box h4 {
+  color: var(--primary);
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+}
+
+.choice-box p {
+  font-size: 0.92rem;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.choice-divider {
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-light);
+  margin: 14px 0;
+  font-size: 0.9rem;
+}
+
+.hint-auto {
+  font-size: 0.82rem;
+  color: var(--text-light);
+  text-align: center;
+  margin-top: 8px;
+}
+
 @media (max-width: 640px) {
   body { padding: 14px; }
   .form-card { padding: 20px; }

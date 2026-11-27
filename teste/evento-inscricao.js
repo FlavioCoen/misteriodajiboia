@@ -25,6 +25,17 @@ function inicializarPaginaEvento(eventoNome) {
     return /^r\$/i.test(txt) ? txt : `R$ ${txt}`;
   }
 
+  function getPaginaAtual() {
+    return (configAtual && configAtual.pagina) || `${eventoNome.toLowerCase()}.html`;
+  }
+
+  function irParaCadastro(cpfDigitado) {
+    const retorno = encodeURIComponent(getPaginaAtual());
+    const cpfLimpo = (cpfDigitado || "").replace(/\D/g, "");
+    const cpfParam = cpfLimpo ? `&cpf=${encodeURIComponent(formatarCpfInput(cpfLimpo))}` : "";
+    window.location.href = `cadastro.html?retorno=${retorno}${cpfParam}`;
+  }
+
   function aplicarDadosEvento(cfg) {
     configAtual = cfg;
     const valorFormatado = formatarValorReais(cfg.valor);
@@ -71,10 +82,10 @@ function inicializarPaginaEvento(eventoNome) {
   });
 
   btnCadastro.addEventListener("click", () => {
-    window.location.href = "cadastro.html";
+    irParaCadastro(cpfLogin.value);
   });
 
-  btnBuscar.addEventListener("click", async () => {
+  async function buscarCadastroPorCpf(ehAutoRetorno = false, tentativa = 1) {
     msgErro.classList.add("hidden");
     const cpf = cpfLogin.value.replace(/\D/g, "");
 
@@ -97,11 +108,7 @@ function inicializarPaginaEvento(eventoNome) {
         data = JSON.parse(responseText);
       } catch (_) {
         if (responseText === "DUPLICADO") {
-          msgErro.textContent = "CPF já cadastrado! Use a página de cadastro completo.";
-          msgErro.classList.remove("hidden");
-          return;
-        } else if (responseText === "OK") {
-          msgErro.textContent = "CPF não encontrado. Clique em 'Cadastre-se' para se registrar.";
+          msgErro.textContent = "CPF já cadastrado! Tente buscar novamente.";
           msgErro.classList.remove("hidden");
           return;
         }
@@ -125,10 +132,24 @@ function inicializarPaginaEvento(eventoNome) {
 
         document.getElementById("login").classList.add("hidden");
         formEvento.classList.remove("hidden");
-        document.getElementById("termoCiencia").focus();
+        formEvento.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (ehAutoRetorno && tentativa < 2) {
+        await new Promise(r => setTimeout(r, 1500));
+        return await buscarCadastroPorCpf(true, tentativa + 1);
       } else {
-        msgErro.textContent = "CPF não encontrado. Clique em 'Cadastre-se' para se registrar.";
+        msgErro.innerHTML = `
+          <div><strong>CPF ainda não cadastrado!</strong></div>
+          <div style="font-size:0.9rem;margin:6px 0 10px;">
+            Faça sua ficha rápida uma única vez e você voltará automaticamente para confirmar sua vaga.
+          </div>
+          <button type="button" id="btnCadastrarAgoraErro" class="btn btn-success">
+            <i class="fas fa-user-plus"></i> Fazer 1º Cadastro com este CPF →
+          </button>
+        `;
         msgErro.classList.remove("hidden");
+        document.getElementById("btnCadastrarAgoraErro").addEventListener("click", () => {
+          irParaCadastro(cpfLogin.value);
+        });
       }
     } catch (err) {
       msgErro.textContent = "❌ Erro ao buscar: " + err.message;
@@ -137,7 +158,9 @@ function inicializarPaginaEvento(eventoNome) {
       btnBuscar.disabled = false;
       btnBuscar.classList.remove("btn-loading");
     }
-  });
+  }
+
+  btnBuscar.addEventListener("click", () => buscarCadastroPorCpf(false, 1));
 
   formEvento.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -180,13 +203,13 @@ function inicializarPaginaEvento(eventoNome) {
       } else {
         const valorMsg = formatarValorReais(configAtual.valor) || "R$ 60,00";
         mensagem.textContent =
-          `🎉 GRATIDÃO! SUA INSCRIÇÃO FOI CONFIRMADA!\n\n` +
+          `✅ TUDO CERTO! SUA INSCRIÇÃO NA CERIMÔNIA FOI CONFIRMADA!\n\n` +
           `Realize a contribuição de ${valorMsg} antecipado (Pix: ${configAtual.pix || ""}) para garantir sua vaga e não esqueça de encaminhar o comprovante.`;
       }
 
       mensagem.className = "mensagem sucesso";
       mensagem.classList.remove("hidden");
-      btnSubmit.innerHTML = '<i class="fas fa-check"></i> Inscrição Enviada';
+      btnSubmit.innerHTML = '<i class="fas fa-check"></i> Inscrição Confirmada!';
       btnNovaInscricao.classList.remove("hidden");
     } catch (err) {
       btnSubmit.disabled = false;
@@ -210,6 +233,18 @@ function inicializarPaginaEvento(eventoNome) {
   });
 
   window.addEventListener("load", () => {
+    const params = new URLSearchParams(window.location.search);
+    const cpfUrl = (params.get("cpf") || "").replace(/\D/g, "");
+    const auto = params.get("auto") === "1";
+
+    if (cpfUrl.length === 11 && cpfLogin) {
+      cpfLogin.value = formatarCpfInput(cpfUrl);
+      if (configAtual.ativo !== false) {
+        buscarCadastroPorCpf(auto, 1);
+      }
+      return;
+    }
+
     if (cpfLogin && configAtual.ativo !== false) cpfLogin.focus();
   });
 }

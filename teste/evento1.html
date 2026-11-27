@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inscrição Evento 1 - Instituto Xamânico Mistério da Jibóia</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="evento-form.css?v=20261127">
-  <script src="config.js?v=20261127"></script>
-  <script src="evento-inscricao.js?v=20261127"></script>
+  <link rel="stylesheet" href="evento-form.css?v=20261127b">
+  <script src="config.js?v=20261127b"></script>
+  <script src="evento-inscricao.js?v=20261127b"></script>
 </head>
 <body>
   <div class="container">
@@ -26,12 +26,9 @@
           </div>
 
           <div class="info-section">
-            <p><b>Como participar</b></p>
-            <p><b>1. Primeiro passo:</b><br>Se você ainda não tem cadastro, clique em "Cadastre-se" e preencha seus dados.</p>
-            <p><b>2. Segundo passo:</b><br>Após concluir o cadastro, volte para esta página.</p>
-            <p><b>3. Terceiro passo:</b><br>Digite o CPF que você usou no cadastro no campo indicado.</p>
-            <p><b>4. Último passo:</b><br>Clique em Buscar Cadastro para realizar sua participação.</p>
-            <p><b>Importante:</b><br>Só é possível participar depois de realizar o cadastro. Sem cadastro, o CPF não será localizado.</p>
+            <p><b>Como funciona sua inscrição (bem simples):</b></p>
+            <p><b>• Já participou antes?</b> Vá até o final desta página, digite seu CPF e clique em <b>Continuar com meu CPF</b>.</p>
+            <p><b>• É sua primeira vez?</b> Clique em <b>Fazer 1º Cadastro</b> lá embaixo. Depois de preencher sua ficha, <b>você volta automaticamente para cá</b> só para confirmar sua vaga!</p>
           </div>
 
           <hr class="divider">
@@ -123,28 +120,37 @@
         </div>
 
         <div id="areaParticipacao">
-          <div class="login-info">
-            <p><strong>Digite seu CPF para participar</strong></p>
-            <p><small>Se ainda não tem cadastro, clique em <strong>Cadastre-se</strong> abaixo</small></p>
+          <div class="choice-box">
+            <h4><i class="fas fa-user-check"></i> 1. Já tenho cadastro</h4>
+            <p>Digite seu CPF abaixo para abrir sua inscrição:</p>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <input type="text" id="cpfLogin" class="form-input" placeholder="000.000.000-00" />
+            </div>
+            <button id="btnBuscar" class="btn btn-primary" style="margin-top:0;">
+              <i class="fas fa-arrow-right"></i> Continuar com meu CPF
+            </button>
+            <div id="msgErro" class="mensagem erro hidden"></div>
           </div>
 
-          <div class="form-group">
-            <input type="text" id="cpfLogin" class="form-input" placeholder="000.000.000-00" />
+          <div class="choice-divider">— OU —</div>
+
+          <div class="choice-box" style="border-color: var(--success); background: rgba(39,174,96,0.05);">
+            <h4 style="color: var(--success);"><i class="fas fa-user-plus"></i> 2. É minha primeira vez aqui</h4>
+            <p>Ainda não tem cadastro? Preencha sua ficha rápida primeiro.</p>
+            <button id="btnCadastro" class="btn btn-success" style="margin-top:0;">
+              <i class="fas fa-user-plus"></i> Fazer 1º Cadastro para este Evento
+            </button>
+            <p class="hint-auto">Ao finalizar o cadastro, você volta automaticamente para confirmar sua vaga.</p>
           </div>
-
-          <button id="btnBuscar" class="btn btn-primary">
-            <i class="fas fa-search"></i> Buscar Cadastro
-          </button>
-
-          <button id="btnCadastro" class="btn btn-success">
-            <i class="fas fa-user-plus"></i> Cadastre-se
-          </button>
-
-          <div id="msgErro" class="mensagem erro hidden"></div>
         </div>
       </div>
 
       <form id="formEvento" class="hidden">
+        <div class="step-banner">
+          <strong><i class="fas fa-check-circle"></i> Último passo! Falta só confirmar sua vaga abaixo:</strong>
+          Confira seus dados, marque as 2 caixinhas e clique em <b>Confirmar Inscrição</b> no final.
+        </div>
+
         <h2 class="section-title"><i class="fas fa-edit"></i> Formulário de Inscrição</h2>
 
         <div class="form-group">
