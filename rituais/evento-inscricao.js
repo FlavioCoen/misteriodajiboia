@@ -82,8 +82,38 @@ function inicializarPaginaEvento(eventoNome) {
     }
   });
 
+  async function verificarJaInscritoNoEvento(cpfLimpo) {
+    const apiUrl = getAdminApiUrl();
+    if (!apiUrl || !cpfLimpo || cpfLimpo.length !== 11) return { jaInscrito: false };
+    try {
+      const resp = await fetch(
+        `${apiUrl}?acao=verificarInscricaoEvento&sheet=${encodeURIComponent(eventoNome)}&cpf=${encodeURIComponent(cpfLimpo)}`
+      );
+      const json = await resp.json();
+      if (json && json.ok && json.jaInscrito) {
+        return { jaInscrito: true, status: json.status || "Confirmado" };
+      }
+    } catch (_) {}
+    return { jaInscrito: false };
+  }
+
+  function mostrarAvisoJaInscrito(el, statusAtual) {
+    el.innerHTML =
+      `<div><strong>⚠️ Você já realizou sua inscrição neste ritual!</strong></div>` +
+      `<div style="margin-top:6px;">Seu status atual é: <strong>${escapeHtml(statusAtual || "Confirmado")}</strong>.</div>` +
+      `<div style="margin-top:6px;font-size:0.9rem;">Não é necessário se inscrever novamente. Caso precise cancelar ou tirar dúvidas, entre em contato pelo WhatsApp.</div>`;
+    el.className = "mensagem erro";
+    el.style.background = "#FEF3C7";
+    el.style.color = "#92400E";
+    el.style.borderColor = "#F59E0B";
+    el.classList.remove("hidden");
+  }
+
   async function buscarCadastroPorCpf(ehAutoRetorno = false, tentativa = 1) {
     msgErro.classList.add("hidden");
+    msgErro.style.background = "";
+    msgErro.style.color = "";
+    msgErro.style.borderColor = "";
     const cpf = cpfLogin.value.replace(/\D/g, "");
 
     if (!cpf || cpf.length !== 11) {
@@ -98,7 +128,16 @@ function inicializarPaginaEvento(eventoNome) {
     btnBuscar.classList.add("btn-loading");
 
     try {
-      const resp = await fetch(scriptURL);
+      const [resp, checkEv] = await Promise.all([
+        fetch(scriptURL),
+        verificarJaInscritoNoEvento(cpf)
+      ]);
+
+      if (checkEv.jaInscrito) {
+        mostrarAvisoJaInscrito(msgErro, checkEv.status);
+        return;
+      }
+
       const responseText = await resp.text();
       let data;
 
@@ -170,6 +209,16 @@ function inicializarPaginaEvento(eventoNome) {
     }
 
     btnSubmit.disabled = true;
+    btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
+
+    const cpfLimpoSubmit = (document.getElementById("cpf").value || "").replace(/\D/g, "");
+    const checkDuplicadoEv = await verificarJaInscritoNoEvento(cpfLimpoSubmit);
+    if (checkDuplicadoEv.jaInscrito) {
+      mostrarAvisoJaInscrito(mensagem, checkDuplicadoEv.status);
+      btnSubmit.innerHTML = '<i class="fas fa-ban"></i> Já inscrito neste ritual';
+      return;
+    }
+
     btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
 
     const formData = new FormData();
