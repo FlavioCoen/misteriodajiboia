@@ -5,7 +5,6 @@ function inicializarPaginaEvento(eventoNome) {
 
   const cpfLogin = document.getElementById("cpfLogin");
   const btnBuscar = document.getElementById("btnBuscar");
-  const btnCadastro = document.getElementById("btnCadastro");
   const msgErro = document.getElementById("msgErro");
   const formEvento = document.getElementById("formEvento");
   const mensagem = document.getElementById("mensagem");
@@ -25,15 +24,10 @@ function inicializarPaginaEvento(eventoNome) {
     return /^r\$/i.test(txt) ? txt : `R$ ${txt}`;
   }
 
-  function getPaginaAtual() {
-    return (configAtual && configAtual.pagina) || `${eventoNome.toLowerCase()}.html`;
-  }
-
   function irParaCadastro(cpfDigitado) {
-    const retorno = encodeURIComponent(getPaginaAtual());
     const cpfLimpo = (cpfDigitado || "").replace(/\D/g, "");
     const cpfParam = cpfLimpo ? `&cpf=${encodeURIComponent(formatarCpfInput(cpfLimpo))}` : "";
-    window.location.href = `cadastro.html?retorno=${retorno}${cpfParam}`;
+    window.location.href = `cadastro.html?evento=${encodeURIComponent(eventoNome)}${cpfParam}`;
   }
 
   function aplicarDadosEvento(cfg) {
@@ -81,8 +75,11 @@ function inicializarPaginaEvento(eventoNome) {
     e.target.value = formatarCpfInput(e.target.value);
   });
 
-  btnCadastro.addEventListener("click", () => {
-    irParaCadastro(cpfLogin.value);
+  cpfLogin.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      buscarCadastroPorCpf(false, 1);
+    }
   });
 
   async function buscarCadastroPorCpf(ehAutoRetorno = false, tentativa = 1) {
@@ -91,6 +88,7 @@ function inicializarPaginaEvento(eventoNome) {
 
     if (!cpf || cpf.length !== 11) {
       msgErro.textContent = "Digite um CPF válido com 11 dígitos.";
+      msgErro.className = "mensagem erro";
       msgErro.classList.remove("hidden");
       cpfLogin.focus();
       return;
@@ -108,7 +106,8 @@ function inicializarPaginaEvento(eventoNome) {
         data = JSON.parse(responseText);
       } catch (_) {
         if (responseText === "DUPLICADO") {
-          msgErro.textContent = "CPF já cadastrado! Tente buscar novamente.";
+          msgErro.textContent = "CPF já cadastrado! Tente novamente.";
+          msgErro.className = "mensagem erro";
           msgErro.classList.remove("hidden");
           return;
         }
@@ -137,22 +136,15 @@ function inicializarPaginaEvento(eventoNome) {
         await new Promise(r => setTimeout(r, 1500));
         return await buscarCadastroPorCpf(true, tentativa + 1);
       } else {
-        msgErro.innerHTML = `
-          <div><strong>CPF ainda não cadastrado!</strong></div>
-          <div style="font-size:0.9rem;margin:6px 0 10px;">
-            Faça sua ficha rápida uma única vez e você voltará automaticamente para confirmar sua vaga.
-          </div>
-          <button type="button" id="btnCadastrarAgoraErro" class="btn btn-success">
-            <i class="fas fa-user-plus"></i> Fazer 1º Cadastro com este CPF →
-          </button>
-        `;
+        // Primeiro acesso: leva direto para a ficha de cadastro já vinculada a este evento
+        msgErro.textContent = "Primeiro acesso identificado! Abrindo sua ficha de cadastro...";
+        msgErro.className = "mensagem sucesso";
         msgErro.classList.remove("hidden");
-        document.getElementById("btnCadastrarAgoraErro").addEventListener("click", () => {
-          irParaCadastro(cpfLogin.value);
-        });
+        setTimeout(() => irParaCadastro(cpfLogin.value), 700);
       }
     } catch (err) {
       msgErro.textContent = "❌ Erro ao buscar: " + err.message;
+      msgErro.className = "mensagem erro";
       msgErro.classList.remove("hidden");
     } finally {
       btnBuscar.disabled = false;

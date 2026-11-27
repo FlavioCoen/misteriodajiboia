@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inscrição Evento 1 - Instituto Xamânico Mistério da Jibóia</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="evento-form.css?v=20261127b">
-  <script src="config.js?v=20261127b"></script>
-  <script src="evento-inscricao.js?v=20261127b"></script>
+  <link rel="stylesheet" href="evento-form.css?v=20261127c">
+  <script src="config.js?v=20261127c"></script>
+  <script src="evento-inscricao.js?v=20261127c"></script>
 </head>
 <body>
   <div class="container">
@@ -26,9 +26,8 @@
           </div>
 
           <div class="info-section">
-            <p><b>Como funciona sua inscrição (bem simples):</b></p>
-            <p><b>• Já participou antes?</b> Vá até o final desta página, digite seu CPF e clique em <b>Continuar com meu CPF</b>.</p>
-            <p><b>• É sua primeira vez?</b> Clique em <b>Fazer 1º Cadastro</b> lá embaixo. Depois de preencher sua ficha, <b>você volta automaticamente para cá</b> só para confirmar sua vaga!</p>
+            <p><b>Como participar:</b></p>
+            <p>Basta digitar seu <b>CPF</b> no final da página e clicar em <b>Continuar</b>. Se você já tem cadastro, confirma na hora; se for sua primeira vez, abre a ficha e sua inscrição já fica concluída ao enviar!</p>
           </div>
 
           <hr class="divider">
@@ -121,26 +120,15 @@
 
         <div id="areaParticipacao">
           <div class="choice-box">
-            <h4><i class="fas fa-user-check"></i> 1. Já tenho cadastro</h4>
-            <p>Digite seu CPF abaixo para abrir sua inscrição:</p>
+            <h4><i class="fas fa-id-card"></i> Digite seu CPF para participar</h4>
+            <p>Se já tem cadastro, você confirma na hora. Se for seu primeiro acesso, abriremos sua ficha já garantindo sua inscrição.</p>
             <div class="form-group" style="margin-bottom: 12px;">
               <input type="text" id="cpfLogin" class="form-input" placeholder="000.000.000-00" />
             </div>
             <button id="btnBuscar" class="btn btn-primary" style="margin-top:0;">
-              <i class="fas fa-arrow-right"></i> Continuar com meu CPF
+              <i class="fas fa-arrow-right"></i> Continuar
             </button>
             <div id="msgErro" class="mensagem erro hidden"></div>
-          </div>
-
-          <div class="choice-divider">— OU —</div>
-
-          <div class="choice-box" style="border-color: var(--success); background: rgba(39,174,96,0.05);">
-            <h4 style="color: var(--success);"><i class="fas fa-user-plus"></i> 2. É minha primeira vez aqui</h4>
-            <p>Ainda não tem cadastro? Preencha sua ficha rápida primeiro.</p>
-            <button id="btnCadastro" class="btn btn-success" style="margin-top:0;">
-              <i class="fas fa-user-plus"></i> Fazer 1º Cadastro para este Evento
-            </button>
-            <p class="hint-auto">Ao finalizar o cadastro, você volta automaticamente para confirmar sua vaga.</p>
           </div>
         </div>
       </div>
