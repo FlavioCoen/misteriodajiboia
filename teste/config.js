@@ -1,18 +1,12 @@
 // Configuração centralizada do sistema Instituto Xamânico Mistério da Jibóia
 const APP_CONFIG = {
-  // Endpoints existentes (mantidos intactos)
+  // Endpoint público existente de cadastro/inscrição (mantido intacto)
   SCRIPT_CADASTRO_EVENTO_URL:
     "https://script.google.com/macros/s/AKfycbwm5qLNUC3OvkS9F6zG3uJSBI_HzZSnZ4DsSKd5YnDQ9zr-btYs7WAUG5vw6GqZc0RQvg/exec",
-  SCRIPT_RELACAO_URL:
-    "https://script.google.com/macros/s/AKfycbz4tBs36YSU_pi4uebjIGJbLz5BqPHvKLtsg1Pua5EeQ5HdXEG-vRFLCDx59bMWtzRy/exec",
-  SCRIPT_TERMO_URL:
-    "https://script.google.com/macros/s/AKfycbx90t5EYUTYcBytjN7hNaiMCipWyKQmj79D5QZcbNjt0gvhIFmdbR2nNKubTcfA0BRa/exec",
-  OPENSHEET_CADASTROS_URL:
-    "https://opensheet.elk.sh/1KbxCvGFkf1dgyrxx-BHkutNN8ANztGKDiCJ0GhrwCK4/P%C3%A1gina1",
 
-  // Cole aqui a URL "/exec" do novo apps-script-admin.gs após implantar no Google
-  // (Você também pode salvar direto na aba Config do App Admin sem editar este arquivo)
-  ADMIN_API_URL: ""
+  // URL "/exec" do apps-script-admin.gs autenticado
+  ADMIN_API_URL:
+    "https://script.google.com/macros/s/AKfycbwAOj75yH7SiQ8crn9c3Bp5AkKqJ5iMC8Ht1hmUQwn7tYxwA9cW6q8Sq7MC0OtNZp7t/exec"
 };
 
 // Valores padrão dos eventos (usados como fallback ou antes de personalizar no App Admin)

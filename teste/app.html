@@ -1012,18 +1012,14 @@
 
       try {
         const apiUrl = getAdminApiUrl();
-        if (apiUrl) {
-          const resp = await fetch(
-            `${apiUrl}?acao=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`
-          );
-          const json = await resp.json();
-          if (!json.ok) throw new Error(json.error || "Usuário ou senha inválidos.");
-        } else {
-          // Modo visualização local enquanto a API nova não é conectada
-          if (user !== "admin" || pass !== "123456789") {
-            throw new Error("Usuário ou senha incorretos.");
-          }
+        if (!apiUrl) {
+          throw new Error("URL do Apps Script não configurada.");
         }
+        const resp = await fetch(
+          `${apiUrl}?acao=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`
+        );
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error || "Usuário ou senha inválidos.");
 
         STATE.user = user;
         STATE.pass = pass;
@@ -1156,21 +1152,16 @@
       renderizarInscritos();
     }
 
-    // Carregar inscritos de um evento
+    // Carregar inscritos de um evento (somente autenticado via apps-script-admin.gs)
     async function buscarInscritosEvento(eventoId) {
       const apiUrl = getAdminApiUrl();
-      if (apiUrl) {
-        const resp = await fetch(
-          `${apiUrl}?acao=listarEvento&sheet=${encodeURIComponent(eventoId)}&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
-        );
-        const json = await resp.json();
-        if (!json.ok) throw new Error(json.error || "Erro ao listar " + eventoId);
-        return json.dados || [];
-      }
-      const resp = await fetch(`${APP_CONFIG.SCRIPT_RELACAO_URL}?sheet=${encodeURIComponent(eventoId)}`);
-      if (!resp.ok) throw new Error("Erro ao carregar " + eventoId);
-      const dados = await resp.json();
-      return Array.isArray(dados) ? dados : [];
+      if (!apiUrl) throw new Error("API administrativa não configurada.");
+      const resp = await fetch(
+        `${apiUrl}?acao=listarEvento&sheet=${encodeURIComponent(eventoId)}&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
+      );
+      const json = await resp.json();
+      if (!json.ok) throw new Error(json.error || "Erro ao listar " + eventoId);
+      return json.dados || [];
     }
 
     async function atualizarTudo(modoSilencioso = false) {
@@ -1613,19 +1604,14 @@
 
       try {
         const apiUrl = getAdminApiUrl();
-        let dados = [];
+        if (!apiUrl) throw new Error("API administrativa não configurada.");
 
-        if (apiUrl) {
-          const resp = await fetch(
-            `${apiUrl}?acao=listarCadastros&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
-          );
-          const json = await resp.json();
-          if (!json.ok) throw new Error(json.error || "Erro ao buscar cadastros.");
-          dados = json.dados || [];
-        } else {
-          const resp = await fetch(APP_CONFIG.SCRIPT_TERMO_URL);
-          dados = await resp.json();
-        }
+        const resp = await fetch(
+          `${apiUrl}?acao=listarCadastros&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
+        );
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error || "Erro ao buscar cadastros.");
+        const dados = json.dados || [];
 
         STATE.cadastros = (Array.isArray(dados) ? dados : []).sort((a, b) =>
           (a.NomeCompleto || "").localeCompare(b.NomeCompleto || "")
