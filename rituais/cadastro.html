@@ -289,7 +289,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         <h2 id="finalTitulo" style="color:#166534;"></h2>
         <p id="finalTexto" style="white-space:pre-line;"></p>
         <button id="btnVoltar" class="btn btn-primary" type="button" style="margin-top:8px;">
-          <i class="fas fa-calendar-alt"></i> Voltar para Eventos
+          <i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos
         </button>
       </div>
     </div>
@@ -468,19 +468,19 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           painel.style.borderColor = "#F59E0B";
           painel.style.color = "#78350F";
           finalTitulo.style.color = "#92400E";
-          finalTitulo.textContent = "🎯 Cadastro salvo + Você entrou na Lista de Espera!";
+          finalTitulo.textContent = "🎯 Cadastro realizado + Você entrou na Lista de Espera!";
           finalTexto.textContent =
-            `As vagas para "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" esgotaram, mas seu cadastro e sua inscrição na fila já foram registrados.\n` +
-            `Caso surja uma vaga, entraremos em contato pelo seu WhatsApp.`;
+            `Seu cadastro foi salvo e sua participação em "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" está na Lista de Espera.\n\n` +
+            `🙏 Gratidão pelo seu interesse e confiança! Caso surja uma vaga, entraremos em contato pelo seu WhatsApp.`;
           btnVoltar.onclick = () => { window.location.href = "evento.html"; };
         } else {
           const valorFmt = formatarValor(eventoConfigAtual && eventoConfigAtual.valor);
           const pixTxt = (eventoConfigAtual && eventoConfigAtual.pix) || "11 98375-5292";
-          finalTitulo.textContent = "✅ Tudo certo! Cadastro e Inscrição Confirmados!";
+          finalTitulo.textContent = "✅ Cadastro e Inscrição realizados com sucesso!";
           finalTexto.textContent =
-            `Sua ficha e sua vaga em "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" já estão garantidas!\n\n` +
-            `Contribuição: ${valorFmt}\nPix: ${pixTxt}\n` +
-            `Não esqueça de enviar o comprovante pelo WhatsApp.`;
+            `Sua ficha e sua inscrição em "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" foram concluídas com sucesso!\n\n` +
+            `Contribuição: ${valorFmt}\nPix: ${pixTxt} (Enviar comprovante)\n\n` +
+            `🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.`;
           btnVoltar.onclick = () => { window.location.href = "evento.html"; };
         }
 

@@ -240,20 +240,35 @@ function inicializarPaginaEvento(eventoNome) {
       const txt = await resp.text();
 
       if (txt && txt.toLowerCase().includes("lista de espera")) {
-        mensagem.textContent = "🎯 INSCRIÇÕES ESGOTADAS — VOCÊ ENTROU NA LISTA DE ESPERA!";
+        mensagem.innerHTML = `
+          <div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">🎯 Inscrição registrada na Lista de Espera!</div>
+          <p style="margin-bottom:10px;">As vagas para <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> estão preenchidas no momento.</p>
+          <p style="margin-bottom:14px;">Agradecemos muito pelo seu interesse e confiança! Caso haja desistência, avisaremos você pelo WhatsApp com antecedência. 🙏</p>
+          <a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;">
+            <i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos
+          </a>
+        `;
       } else {
         const valorMsg = formatarValorReais(configAtual.valor) || "R$ 60,00";
-        mensagem.textContent =
-          `✅ TUDO CERTO! SUA INSCRIÇÃO NA CERIMÔNIA FOI CONFIRMADA!\n\n` +
-          `Realize a contribuição de ${valorMsg} antecipado (Pix: ${configAtual.pix || ""}) para garantir sua vaga e não esqueça de encaminhar o comprovante.`;
+        mensagem.innerHTML = `
+          <div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">✅ Cadastro de participação realizado com sucesso!</div>
+          <p style="margin-bottom:10px;">Sua inscrição em <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> foi concluída.</p>
+          <p style="margin-bottom:10px;"><strong>Contribuição:</strong> ${escapeHtml(valorMsg)}<br><strong>Pix:</strong> ${escapeHtml(configAtual.pix || "")} (Enviar comprovante)</p>
+          <p style="margin-bottom:14px;">🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.</p>
+          <a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;">
+            <i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos
+          </a>
+        `;
       }
 
       mensagem.className = "mensagem sucesso";
       mensagem.classList.remove("hidden");
-      btnSubmit.innerHTML = '<i class="fas fa-check"></i> Inscrição Confirmada!';
-      btnNovaInscricao.classList.remove("hidden");
+      btnSubmit.classList.add("hidden");
+      btnNovaInscricao.classList.add("hidden");
+      mensagem.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (err) {
-      btnSubmit.disabled = false;
+      btnSubmit.classList.remove("hidden");
+    btnSubmit.disabled = false;
       btnSubmit.innerHTML = '<i class="fas fa-paper-plane"></i> Confirmar Inscrição';
       mensagem.textContent = "❌ Erro ao enviar: " + err.message;
       mensagem.className = "mensagem erro";
@@ -266,6 +281,7 @@ function inicializarPaginaEvento(eventoNome) {
     formEvento.classList.add("hidden");
     btnNovaInscricao.classList.add("hidden");
     document.getElementById("login").classList.remove("hidden");
+    btnSubmit.classList.remove("hidden");
     btnSubmit.disabled = false;
     btnSubmit.innerHTML = '<i class="fas fa-paper-plane"></i> Confirmar Inscrição';
     mensagem.classList.add("hidden");
