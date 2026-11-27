@@ -19,8 +19,15 @@ function inicializarPaginaEvento(eventoNome) {
     if (el) el.textContent = val || "";
   }
 
+  function formatarValorReais(valor) {
+    const txt = (valor || "").toString().trim();
+    if (!txt) return "";
+    return /^r\$/i.test(txt) ? txt : `R$ ${txt}`;
+  }
+
   function aplicarDadosEvento(cfg) {
     configAtual = cfg;
+    const valorFormatado = formatarValorReais(cfg.valor);
 
     setText("eventoTitulo", cfg.titulo);
     setText("eventoDescricaoTopo", cfg.descricao);
@@ -29,7 +36,7 @@ function inicializarPaginaEvento(eventoNome) {
     setText("eventoInicio", cfg.horaInicio);
     setText("eventoTempo", cfg.tempoRitual);
     setText("eventoAvisoEncontro", cfg.avisoEncontro || "É necessário fazer a última refeição três horas antes do início do ritual.");
-    setText("eventoValor", cfg.valor ? `R$ ${cfg.valor}` : "A definir");
+    setText("eventoValor", valorFormatado || "A definir");
     setText("eventoPix", cfg.pix);
     setText("eventoFavorecido", cfg.favorecido);
     setText("eventoObservacaoPix", cfg.observacaoPix || "(Enviar comprovante)");
@@ -37,15 +44,15 @@ function inicializarPaginaEvento(eventoNome) {
 
     const lblJa = document.getElementById("labelJaConsagrei");
     if (lblJa) {
-      lblJa.textContent = cfg.valor
-        ? `Já consagrei a medicina da Ayahuasca (R$ ${cfg.valor})`
+      lblJa.textContent = valorFormatado
+        ? `Já consagrei a medicina da Ayahuasca (${valorFormatado})`
         : "Já consagrei a medicina da Ayahuasca";
     }
 
     const lblPrim = document.getElementById("labelPrimeiraVez");
     if (lblPrim) {
-      lblPrim.textContent = cfg.valor
-        ? `Minha primeira vez consagrando (R$ ${cfg.valor})`
+      lblPrim.textContent = valorFormatado
+        ? `Minha primeira vez consagrando (${valorFormatado})`
         : "Minha primeira vez consagrando";
     }
 
@@ -137,10 +144,11 @@ function inicializarPaginaEvento(eventoNome) {
     mensagem.classList.add("hidden");
 
     const termo = document.getElementById("termoCiencia");
+    const listaChk = document.getElementById("cienteListaEspera");
     const consagracao = document.querySelector('input[name="JaConsagrei"]:checked');
 
-    if (!termo.checked || !consagracao) {
-      mensagem.textContent = "⚠️ Marque todos os campos obrigatórios antes de enviar.";
+    if (!termo.checked || !listaChk || !listaChk.checked || !consagracao) {
+      mensagem.textContent = "⚠️ Marque todas as declarações e selecione sua condição de consagração antes de enviar.";
       mensagem.className = "mensagem erro";
       mensagem.classList.remove("hidden");
       return;
@@ -159,8 +167,7 @@ function inicializarPaginaEvento(eventoNome) {
     formData.append("Telefone", document.getElementById("telefone").value || "");
     formData.append("Status", termo.checked ? termo.value : "");
 
-    const listaChk = document.getElementById("cienteListaEspera");
-    formData.append("CienteListaEspera", (listaChk && listaChk.checked) ? listaChk.value : "Não");
+    formData.append("CienteListaEspera", listaChk.checked ? listaChk.value : "Não");
     formData.append("JaConsagrei", consagracao.value);
     formData.append("PrimeiraVez", consagracao.value === "Sim" ? "Não" : "Sim");
 
@@ -171,9 +178,10 @@ function inicializarPaginaEvento(eventoNome) {
       if (txt && txt.toLowerCase().includes("lista de espera")) {
         mensagem.textContent = "🎯 INSCRIÇÕES ESGOTADAS — VOCÊ ENTROU NA LISTA DE ESPERA!";
       } else {
+        const valorMsg = formatarValorReais(configAtual.valor) || "R$ 60,00";
         mensagem.textContent =
           `🎉 GRATIDÃO! SUA INSCRIÇÃO FOI CONFIRMADA!\n\n` +
-          `Realize a contribuição de R$ ${configAtual.valor || "60,00"} antecipado (Pix: ${configAtual.pix || ""}) para garantir sua vaga e não esqueça de encaminhar o comprovante.`;
+          `Realize a contribuição de ${valorMsg} antecipado (Pix: ${configAtual.pix || ""}) para garantir sua vaga e não esqueça de encaminhar o comprovante.`;
       }
 
       mensagem.className = "mensagem sucesso";

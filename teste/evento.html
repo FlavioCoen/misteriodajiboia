@@ -205,7 +205,7 @@
 
               <div class="contribution-info">
                 <div class="contribution-amount">
-                  Contribuição de: <span class="highlight">${ev.valor ? "R$ " + escapeHtml(ev.valor) : "A Definir"}</span>
+                  Contribuição de: <span class="highlight">${ev.valor ? (/^r\$/i.test(String(ev.valor).trim()) ? escapeHtml(ev.valor) : "R$ " + escapeHtml(ev.valor)) : "A Definir"}</span>
                 </div>
                 <div class="contribution-details">
                   <span class="highlight">Pix: ${escapeHtml(ev.pix)}</span><br>
