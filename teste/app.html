@@ -578,7 +578,7 @@
   <section id="loginView" class="login-wrap">
     <div class="login-card">
       <div class="login-logo">
-        <img src="icon.svg" alt="Mistério da Jibóia" />
+        <img src="Logo.jpg" alt="" style="width:76px;height:76px;border-radius:16px;object-fit:cover;box-shadow:0 4px 14px rgba(0,0,0,0.18);" onerror="this.src='icon.svg'" />
         <h1>Mistério da Jibóia</h1>
         <p>Aplicativo de Gestão</p>
       </div>
@@ -588,7 +588,7 @@
       <form id="loginForm">
         <div class="field">
           <label for="loginUser">Usuário</label>
-          <input id="loginUser" class="input" type="text" placeholder="admin" autocomplete="username" required />
+          <input id="loginUser" class="input" type="text" placeholder="Digite seu usuário" autocomplete="username" required />
         </div>
         <div class="field">
           <label for="loginPass">Senha</label>
@@ -598,20 +598,6 @@
           <i class="fas fa-sign-in-alt"></i> Entrar no Aplicativo
         </button>
       </form>
-
-      <div style="margin-top:16px;text-align:center;">
-        <button type="button" id="btnToggleApiLogin" class="btn btn-outline btn-sm">
-          <i class="fas fa-link"></i> Configurar URL do Apps Script
-        </button>
-      </div>
-
-      <div id="apiLoginBox" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
-        <div class="field">
-          <label for="apiUrlLogin">URL WebApp (apps-script-admin.gs)</label>
-          <input id="apiUrlLogin" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-        </div>
-        <button type="button" id="btnSaveApiLogin" class="btn btn-info btn-sm btn-block">Salvar URL</button>
-      </div>
     </div>
   </section>
 
@@ -836,15 +822,7 @@
       <!-- ABA 4: CONFIGURAÇÕES -->
       <section id="tab-config" class="hidden">
         <div class="panel-card">
-          <h2><i class="fas fa-cog"></i> Conexão e Monitoramento</h2>
-
-          <div class="field">
-            <label for="configApiUrl">URL do WebApp (apps-script-admin.gs)</label>
-            <input id="configApiUrl" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-          </div>
-          <button type="button" id="btnSalvarConfigApi" class="btn btn-primary btn-block" style="margin-bottom:16px;">
-            <i class="fas fa-check"></i> Salvar URL da API Admin
-          </button>
+          <h2><i class="fas fa-cog"></i> Configurações do Aplicativo</h2>
 
           <label class="switch-line">
             <span>Alertar novas inscrições automaticamente (30s)</span>
@@ -872,16 +850,20 @@
           </div>
         </div>
 
-        <div class="panel-card">
-          <h2><i class="fas fa-book"></i> Como ativar Excluir e Editar Eventos</h2>
-          <ol style="padding-left:18px;font-size:0.86rem;line-height:1.6;color:var(--muted);">
-            <li>Acesse <strong>script.google.com</strong> e crie um <strong>Novo projeto</strong>.</li>
-            <li>Cole o conteúdo do arquivo <code>apps-script-admin.gs</code> e salve.</li>
-            <li>Clique em <strong>Implantar → Nova implantação → App da Web</strong>.</li>
-            <li>Em <em>Executar como</em>: <strong>Eu</strong> | <em>Quem pode acessar</em>: <strong>Qualquer pessoa</strong>.</li>
-            <li>Copie a URL terminada em <code>/exec</code>, cole acima e salve.</li>
-          </ol>
-        </div>
+        <details class="panel-card">
+          <summary style="cursor:pointer;font-weight:700;color:var(--muted);font-size:0.9rem;">
+            <i class="fas fa-link"></i> Conexão Avançada (Google Apps Script)
+          </summary>
+          <div style="margin-top:12px;">
+            <div class="field">
+              <label for="configApiUrl">URL do WebApp</label>
+              <input id="configApiUrl" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            </div>
+            <button type="button" id="btnSalvarConfigApi" class="btn btn-primary btn-block">
+              <i class="fas fa-check"></i> Salvar URL
+            </button>
+          </div>
+        </details>
       </section>
     </main>
 
@@ -985,19 +967,6 @@
         osc.stop(ctx.currentTime + 0.4);
       } catch (_) {}
     }
-
-    // Login & API URL setup
-    document.getElementById("btnToggleApiLogin").addEventListener("click", () => {
-      const box = document.getElementById("apiLoginBox");
-      box.classList.toggle("hidden");
-      document.getElementById("apiUrlLogin").value = getAdminApiUrl();
-    });
-
-    document.getElementById("btnSaveApiLogin").addEventListener("click", () => {
-      const val = document.getElementById("apiUrlLogin").value.trim();
-      localStorage.setItem("mj_admin_api_url", val);
-      mostrarToast("URL salva!");
-    });
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
