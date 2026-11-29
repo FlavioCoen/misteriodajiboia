@@ -132,7 +132,9 @@ function inicializarPaginaEvento(eventoNome) {
   cpfLogin.addEventListener("keypress", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      buscarCadastroPorCpf(false, 1);
+      if (!btnBuscar.disabled) {
+        buscarCadastroPorCpf(false, 1);
+      }
     }
   });
 
@@ -153,6 +155,7 @@ function inicializarPaginaEvento(eventoNome) {
   }
 
   async function buscarCadastroPorCpf(ehAutoRetorno = false, tentativa = 1) {
+    if (tentativa === 1 && btnBuscar.disabled) return false;
     msgErro.classList.add("hidden");
     limparEstiloMsg(msgErro);
     const cpf = cpfLogin.value.replace(/\D/g, "");
@@ -162,7 +165,7 @@ function inicializarPaginaEvento(eventoNome) {
       msgErro.className = "mensagem erro";
       msgErro.classList.remove("hidden");
       cpfLogin.focus();
-      return;
+      return false;
     }
 
     if (!validarCpfMatematico(cpf)) {
@@ -170,7 +173,7 @@ function inicializarPaginaEvento(eventoNome) {
       msgErro.className = "mensagem erro";
       msgErro.classList.remove("hidden");
       cpfLogin.focus();
-      return;
+      return false;
     }
 
     btnBuscar.disabled = true;
@@ -185,7 +188,7 @@ function inicializarPaginaEvento(eventoNome) {
 
       if (checkEv.jaInscrito) {
         mostrarAvisoJaInscrito(msgErro, checkEv.status);
-        return;
+        return false;
       }
 
       const responseText = await resp.text();
@@ -201,7 +204,7 @@ function inicializarPaginaEvento(eventoNome) {
           msgErro.textContent = "CPF já cadastrado! Tente novamente.";
           msgErro.className = "mensagem erro";
           msgErro.classList.remove("hidden");
-          return;
+          return false;
         }
         throw new Error("Resposta em formato não reconhecido.");
       }
@@ -223,7 +226,8 @@ function inicializarPaginaEvento(eventoNome) {
         formEvento.scrollIntoView({ behavior: "smooth", block: "start" });
       } else if (ehAutoRetorno && tentativa < 2) {
         await new Promise(r => setTimeout(r, 1500));
-        return await buscarCadastroPorCpf(true, tentativa + 1);
+        redirecionando = await buscarCadastroPorCpf(true, tentativa + 1);
+        return redirecionando;
       } else {
         // Primeiro acesso: leva direto para a ficha de cadastro já vinculada a este evento
         redirecionando = true;
@@ -232,10 +236,12 @@ function inicializarPaginaEvento(eventoNome) {
         msgErro.classList.remove("hidden");
         setTimeout(() => irParaCadastro(cpfLogin.value), 700);
       }
+      return redirecionando;
     } catch (err) {
       msgErro.textContent = "❌ Erro ao buscar: " + err.message;
       msgErro.className = "mensagem erro";
       msgErro.classList.remove("hidden");
+      return false;
     } finally {
       if (!redirecionando) {
         btnBuscar.disabled = false;
@@ -317,9 +323,15 @@ function inicializarPaginaEvento(eventoNome) {
           `<p style="margin-bottom:8px;"><strong>Status:</strong> ${escapeHtml(statusTexto || "Confirmado")}</p>`,
           `<p style="margin-bottom:10px;">Sua inscrição em <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> foi concluída.</p>`,
           `<p style="margin-bottom:10px;">${dadosPagamento}</p>`,
+          pixTxt ? `<div style="margin-bottom:10px;"><button type="button" id="btnCopiarPixResultado" class="btn btn-outline" style="width:auto;padding:8px 14px;font-size:0.9rem;"><i class="fas fa-copy"></i> Copiar chave Pix</button></div>` : "",
           `<p style="margin-bottom:14px;">🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.</p>`,
           `<a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;"><i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos</a>`
         ].join("");
+
+        const btnCopiar = document.getElementById("btnCopiarPixResultado");
+        if (btnCopiar && pixTxt) {
+          btnCopiar.addEventListener("click", () => copiarTextoComFeedback(pixTxt, btnCopiar));
+        }
       }
 
       mensagem.className = "mensagem sucesso";
@@ -340,7 +352,7 @@ function inicializarPaginaEvento(eventoNome) {
         erroExplicitoServidor = true;
         throw new Error(resultado.error || "Erro retornado pelo servidor.");
       }
-      const ehEspera = !!(resultado.text && /espera/i.test(resultado.text));
+      const ehEspera = isRespostaListaEspera(resultado.text, resultado.json);
       exibirResultadoInscricao(ehEspera, ehEspera ? "Lista de Espera" : "Confirmado");
     } catch (err) {
       if (!erroExplicitoServidor) {
@@ -349,7 +361,7 @@ function inicializarPaginaEvento(eventoNome) {
         const checkPosErro = await verificarJaInscritoNoEvento(cpfLimpoSubmit);
         if (checkPosErro.jaInscrito) {
           const st = checkPosErro.status || "Confirmado";
-          const ehEspera = /espera/i.test(st);
+          const ehEspera = isRespostaListaEspera(st);
           exibirResultadoInscricao(ehEspera, st);
           return;
         }

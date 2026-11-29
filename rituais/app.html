@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129g"></script>
+  <script src="config.js?v=20261129h"></script>
 
   <style>
     :root {
@@ -977,7 +977,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.14</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.15</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -1062,18 +1062,20 @@
       inscritosPorEvento: {},
       cadastros: [],
       eventoCardSelecionadoPorPessoa: {},
+      erroSincronizacao: "",
       eventosConfig: JSON.parse(JSON.stringify(EVENTOS_PADRAO)),
       alertasPendentes: [],
       pollingTimer: null,
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.14";
+    const APP_VERSION = "2026.11.29.15";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
     const LS_EXCECOES = "mj_excecoes_v1";
     const LS_QUESTIONARIOS = "mj_questionarios_v1";
+    const LS_ADMIN_PREFS = "mj_admin_prefs_v1";
 
     const WA_MENSAGENS_PADRAO = {
       inscricao:
@@ -1264,6 +1266,20 @@
 
       const lblVersao = document.getElementById("versaoAppLabel");
       if (lblVersao) lblVersao.textContent = APP_VERSION;
+
+      try {
+        const prefs = JSON.parse(localStorage.getItem(LS_ADMIN_PREFS) || "{}");
+        const elRefresh = document.getElementById("toggleAutoRefresh");
+        const elSom = document.getElementById("toggleSom");
+        if (typeof prefs.autoRefresh === "boolean" && elRefresh) {
+          elRefresh.checked = prefs.autoRefresh;
+          document.getElementById("liveDot").style.background = prefs.autoRefresh ? "#4ADE80" : "#94A3B8";
+          document.getElementById("liveStatusText").textContent = prefs.autoRefresh ? "Monitorando inscrições" : "Monitoramento pausado";
+        }
+        if (typeof prefs.som === "boolean" && elSom) {
+          elSom.checked = prefs.som;
+        }
+      } catch (_) {}
 
       const apiUrl = getAdminApiUrl();
       document.getElementById("configApiUrl").value = apiUrl;
@@ -1754,20 +1770,30 @@
         }
 
         STATE.inscritos = STATE.inscritosPorEvento[STATE.eventoSelecionado] || [];
-        renderizarInscritos();
-        if (STATE.abaAtual === "eventos") {
-          renderizarResumoEventos();
-        }
-        if (STATE.cadastros.length > 0) renderizarCadastros();
-
         if (errosBusca.length > 0) {
+          STATE.erroSincronizacao = errosBusca[0];
           const ehAuth = errosBusca.some(e => /autoriz|sess[aã]o|inv[aá]lid|configurada/i.test(e));
           if (!modoSilencioso || ehAuth) {
             mostrarToast("Erro ao carregar inscritos: " + errosBusca[0]);
           }
+        } else {
+          STATE.erroSincronizacao = "";
+        }
+
+        renderizarInscritos();
+        if (STATE.abaAtual === "eventos") {
+          renderizarResumoEventos();
+        }
+        if (STATE.cadastros.length > 0) {
+          const listaCadEl = document.getElementById("listaCadastros");
+          const focoNosCadastros = listaCadEl && listaCadEl.contains(document.activeElement);
+          if (!modoSilencioso || !focoNosCadastros) {
+            renderizarCadastros();
+          }
         }
         verificarVersaoApp();
       } catch (err) {
+        STATE.erroSincronizacao = err.message || "Falha ao atualizar.";
         if (!modoSilencioso) mostrarToast("Erro ao atualizar: " + err.message);
       } finally {
         btnRefresh.querySelector("i").classList.remove("fa-spin");
@@ -1887,7 +1913,8 @@
 
     function renderizarInscritos() {
       const lista = STATE.inscritos || [];
-      const termo = document.getElementById("buscaInscritos").value.trim().toLowerCase();
+      const termoOriginal = document.getElementById("buscaInscritos").value.trim();
+      const termo = normalizarTextoBusca(termoOriginal);
       const filtro = STATE.filtroInscritos;
 
       let confirmados = 0;
@@ -1923,7 +1950,8 @@
         const s = String(val || "").trim().toLowerCase();
         return !s || s === "não" || s === "nao" || s === "nunca";
       };
-      const termoDigitos = termo.replace(/\D/g, "");
+      const termoDigitos = termoOriginal.replace(/\D/g, "");
+      const buscaNumerica = /^[0-9.\-()\s/+]+$/.test(termoOriginal) && termoDigitos.length >= 2;
 
       const filtrada = lista
         .map((p, idx) => ({ p, idx }))
@@ -1946,9 +1974,9 @@
           if (filtro === "falta_questionario" && isQuestionarioRespondido(p)) return false;
 
           if (termo) {
-            const txt = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Telefone || ""}`.toLowerCase();
+            const txt = normalizarTextoBusca(`${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Telefone || ""}`);
             const digTxt = `${p.CPF || ""} ${p.Telefone || ""}`.replace(/\D/g, "");
-            if (!txt.includes(termo) && (!termoDigitos || !digTxt.includes(termoDigitos))) {
+            if (!txt.includes(termo) && (!buscaNumerica || !digTxt.includes(termoDigitos))) {
               return false;
             }
           }
@@ -1957,7 +1985,11 @@
 
       const container = document.getElementById("listaInscritos");
       if (filtrada.length === 0) {
-        container.innerHTML = `<div class="empty-state">Nenhuma inscrição encontrada neste filtro.</div>`;
+        if (!STATE.inscritosPorEvento[STATE.eventoSelecionado] && STATE.erroSincronizacao) {
+          container.innerHTML = `<div class="empty-state" style="color:#991B1B;border-color:#FECACA;background:#FEF2F2;">❌ Falha ao carregar inscritos: ${escapeHtml(STATE.erroSincronizacao)}</div>`;
+        } else {
+          container.innerHTML = `<div class="empty-state">Nenhuma inscrição encontrada neste filtro.</div>`;
+        }
         return;
       }
 
@@ -2060,12 +2092,10 @@
     // Ações de escrita via apps-script-admin.gs (com modo teste local para edição de eventos)
     async function chamarAdminPost(payload) {
       const apiUrl = getAdminApiUrl();
-      if (payload.acao === "salvarEventosConfig") {
-        salvarEventosConfigLocal(payload.config);
-      }
 
       if (!apiUrl) {
         if (payload.acao === "salvarEventosConfig") {
+          salvarEventosConfigLocal(payload.config);
           return { ok: true, localMode: true };
         }
         throw new Error("Para excluir ou promover na planilha, conecte a URL do apps-script-admin.gs na aba Config.");
@@ -2098,6 +2128,9 @@
           erroExplicitoHttp = true;
           throw new Error(json.error || "Erro na operação.");
         }
+        if (payload.acao === "salvarEventosConfig") {
+          salvarEventosConfigLocal(payload.config);
+        }
         return json;
       } catch (err) {
         // O Apps Script retorna 302 após executar doPost; alguns navegadores/SW falham ao ler o retorno mesmo após salvar
@@ -2119,14 +2152,43 @@
                 if (Boolean(enviado[id].ativo) !== Boolean(salvo[id].ativo)) return false;
                 return camposEvento.every(c => String(enviado[id][c] || "") === String(salvo[id][c] || ""));
               });
+              const normMeta = (v) => (v && typeof v === "object" && Object.keys(v).length > 0) ? v : null;
               const bateMeta = ["_waMensagens", "_excecoes", "_questionarios"].every(meta => {
-                return JSON.stringify(enviado[meta] || null) === JSON.stringify(salvo[meta] || null);
+                return JSON.stringify(normMeta(enviado[meta])) === JSON.stringify(normMeta(salvo[meta]));
               });
-              if (bateEventos && bateMeta) return { ok: true, verifiedViaGet: true };
+              if (bateEventos && bateMeta) {
+                salvarEventosConfigLocal(payload.config);
+                return { ok: true, verifiedViaGet: true };
+              }
             }
           } catch (_) {}
         }
         throw err;
+      }
+    }
+
+    async function limparMarcacoesPessoaExcluida(eventoId, pessoa) {
+      ["inscricao", "lembrar", "confirmar", "desistencia"].forEach(tipo => {
+        setAvisado(eventoId, pessoa, false, tipo);
+      });
+      const k = chavePessoa(eventoId, pessoa);
+      let mudouExcecao = false;
+      try {
+        const local = JSON.parse(localStorage.getItem(LS_EXCECOES) || "{}");
+        if (k in local) {
+          delete local[k];
+          localStorage.setItem(LS_EXCECOES, JSON.stringify(local));
+          mudouExcecao = true;
+        }
+      } catch (_) {}
+      if (STATE.eventosConfig && STATE.eventosConfig._excecoes && (k in STATE.eventosConfig._excecoes)) {
+        delete STATE.eventosConfig._excecoes[k];
+        mudouExcecao = true;
+      }
+      if (mudouExcecao && getAdminApiUrl()) {
+        try {
+          await chamarAdminPost({ acao: "salvarEventosConfig", config: STATE.eventosConfig });
+        } catch (_) {}
       }
     }
 
@@ -2147,6 +2209,7 @@
           cpf: pessoa.CPF || "",
           nome: pessoa.NomeCompleto || ""
         });
+        await limparMarcacoesPessoaExcluida(STATE.eventoSelecionado, pessoa);
         mostrarToast("Inscrição excluída!");
         await atualizarTudo(true);
 
@@ -2245,6 +2308,7 @@
     }
 
     async function alternarStatusEvento(eventoId) {
+      const configAnterior = clonarObjetoSeguro(STATE.eventosConfig);
       const atual = STATE.eventosConfig[eventoId] || EVENTOS_PADRAO[eventoId];
       const novoAtivo = !atual.ativo;
       STATE.eventosConfig[eventoId] = Object.assign({}, atual, { ativo: novoAtivo });
@@ -2265,7 +2329,11 @@
             : `${eventoId} ${novoAtivo ? "aberto" : "fechado"}!`
         );
       } catch (err) {
-        STATE.eventosConfig[eventoId].ativo = !novoAtivo;
+        STATE.eventosConfig = configAnterior;
+        renderizarResumoEventos();
+        if (document.getElementById("editEventoId").value === eventoId) {
+          document.getElementById("evAtivo").checked = !novoAtivo;
+        }
         alert(err.message);
       }
     }
@@ -2296,6 +2364,7 @@
     document.getElementById("btnSalvarEvento").addEventListener("click", async () => {
       const id = document.getElementById("editEventoId").value;
       const btn = document.getElementById("btnSalvarEvento");
+      const configAnterior = clonarObjetoSeguro(STATE.eventosConfig);
       const atualizado = Object.assign({}, STATE.eventosConfig[id] || EVENTOS_PADRAO[id], {
         ativo: document.getElementById("evAtivo").checked,
         titulo: document.getElementById("evTitulo").value.trim(),
@@ -2330,6 +2399,8 @@
             : "Trabalho salvo com sucesso!"
         );
       } catch (err) {
+        STATE.eventosConfig = configAnterior;
+        renderizarResumoEventos();
         alert(err.message);
       } finally {
         btn.disabled = false;
@@ -2366,8 +2437,10 @@
 
     function getCadastrosFiltrados() {
       const buscaEl = document.getElementById("buscaCadastros");
-      const termo = (buscaEl ? buscaEl.value : "").trim().toLowerCase();
-      const termoDigitos = termo.replace(/\D/g, "");
+      const termoOriginal = (buscaEl ? buscaEl.value : "").trim();
+      const termo = normalizarTextoBusca(termoOriginal);
+      const termoDigitos = termoOriginal.replace(/\D/g, "");
+      const buscaNumerica = /^[0-9.\-()\s/+]+$/.test(termoOriginal) && termoDigitos.length >= 2;
       const filtroCad = STATE.filtroCadastros || "todos";
       return STATE.cadastros
         .map((p, idx) => ({ p, idx }))
@@ -2376,9 +2449,9 @@
           if (filtroCad === "falta_questionario" && respOk) return false;
           if (filtroCad === "respondido" && !respOk) return false;
           if (!termo) return true;
-          const texto = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Email || ""} ${p.Telefone || ""}`.toLowerCase();
+          const texto = normalizarTextoBusca(`${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Email || ""} ${p.Telefone || ""}`);
           const digTxt = `${p.CPF || ""} ${p.Telefone || ""}`.replace(/\D/g, "");
-          return texto.includes(termo) || (termoDigitos && digTxt.includes(termoDigitos));
+          return texto.includes(termo) || (buscaNumerica && digTxt.includes(termoDigitos));
         });
     }
 
@@ -2556,7 +2629,10 @@
         return;
       }
 
-      if (!confirm(`Cadastrar "${p.NomeCompleto}" automaticamente em ${eventoId} (${cfg.titulo || eventoId}) seguindo os critérios de vagas do evento?`)) {
+      const prefixoFechado = cfg.ativo === false
+        ? `⚠️ ATENÇÃO: ${eventoId} está FECHADO no momento!\n\nDeseja mesmo forçar a inserção de "${p.NomeCompleto}" neste evento fechado?`
+        : `Cadastrar "${p.NomeCompleto}" automaticamente em ${eventoId} (${cfg.titulo || eventoId}) seguindo os critérios de vagas do evento?`;
+      if (!confirm(prefixoFechado)) {
         return;
       }
 
@@ -2601,13 +2677,13 @@
             erroExplicitoSrv = true;
             throw new Error(parsed.error || "Erro retornado pelo servidor.");
           }
-          ehEspera = !!(parsed.text && /espera/i.test(parsed.text));
+          ehEspera = isRespostaListaEspera(parsed.text, parsed.json);
         } catch (errPost) {
           if (erroExplicitoSrv) throw errPost;
           await new Promise(r => setTimeout(r, 700));
           const checkPos = await verificarInscricaoEventoPorCpf(eventoId, cpfLimpo);
           if (!checkPos.jaInscrito) throw errPost;
-          ehEspera = /espera/i.test(checkPos.status || "");
+          ehEspera = isRespostaListaEspera(checkPos.status || "");
         }
 
         try {
@@ -2724,20 +2800,18 @@
         if (cepSolto) res.cep = cepSolto[1];
       }
 
-      const cidEstMatch = restante.match(/(?:^|\s-\s)(.+?)\/([A-Z]{2})\s*$/);
+      const cidEstMatch = restante.match(/(?:^|\s-\s)(.+?)\/([A-Za-z]{2})\s*$/);
       if (cidEstMatch) {
         let candCidade = cidEstMatch[1].trim();
-        // Se houver outro marcador antes (ex: Bairro: X - Cidade/UF), pega apenas após o último " - " depois de Bairro:/Compl.:
-        if (/Bairro:\s*/i.test(candCidade) || /Compl\.?:\s*/i.test(candCidade)) {
+        // Se houver outro separador " - " (com ou sem Bairro:/Compl.:), Cidade é apenas o segmento final antes da barra
+        if (candCidade.includes(" - ")) {
           const ultimoSep = candCidade.lastIndexOf(" - ");
-          if (ultimoSep >= 0) {
-            candCidade = candCidade.slice(ultimoSep + 3).trim();
-          }
+          candCidade = candCidade.slice(ultimoSep + 3).trim();
         }
-        const uf = cidEstMatch[2].trim();
+        const ufRaw = cidEstMatch[2];
         res.cidade = candCidade;
-        res.estado = uf;
-        const idxCidadeToken = restante.lastIndexOf(candCidade + "/" + uf);
+        res.estado = ufRaw.toUpperCase();
+        const idxCidadeToken = restante.lastIndexOf(candCidade + "/" + ufRaw);
         if (idxCidadeToken >= 0) {
           restante = restante.slice(0, idxCidadeToken).replace(/\s*-\s*$/, "").trim();
         }
@@ -2757,8 +2831,17 @@
         restante = restante.slice(0, idxComp).replace(/\s*-\s*$/, "").trim();
       }
 
-      const numMatch = restante.match(/^(.+?),\s*n[º°o.]?\s*([^\s,-]+.*)$/i) ||
-                       restante.match(/^(.+?),\s*(\d+[A-Za-z0-9/-]*)\b/);
+      if (!res.bairro && restante.includes(" - ")) {
+        const idxUlt = restante.lastIndexOf(" - ");
+        const candBairro = restante.slice(idxUlt + 3).trim();
+        if (candBairro && !/^n[º°o.]?\s*\d/i.test(candBairro)) {
+          res.bairro = candBairro;
+          restante = restante.slice(0, idxUlt).trim();
+        }
+      }
+
+      const numMatch = restante.match(/^(.+?),\s*n(?:[º°]|\.|o(?=\s+\d))\s*([^\s,-]+.*)$/i) ||
+                       restante.match(/^(.+?),\s*(\d+[A-Za-z0-9/-]*|S\/N)\b/i);
       if (numMatch) {
         res.rua = numMatch[1].trim();
         res.numero = numMatch[2].trim();
@@ -2856,7 +2939,7 @@
               height: 296mm;
               margin: 12px auto;
               background: #fff;
-              padding: 10mm 13mm;
+              padding: 8.5mm 13mm;
               box-shadow: 0 4px 16px rgba(0,0,0,0.12);
               overflow: hidden;
               page-break-after: always;
@@ -2880,69 +2963,72 @@
               justify-content: space-between;
               align-items: flex-end;
               border-bottom: 2px solid #2E8B57;
-              padding-bottom: 5px;
-              margin-bottom: 8px;
+              padding-bottom: 4px;
+              margin-bottom: 6px;
             }
-            .doc-header h1 { font-size: 12.5pt; color: #1B5E20; }
-            .doc-header .sub { font-size: 9pt; color: #374151; font-weight: 700; }
-            .doc-header .lado-tag { font-size: 8.2pt; color: #6b7280; text-align: right; }
+            .doc-header h1 { font-size: 12.2pt; color: #1B5E20; }
+            .doc-header .sub { font-size: 8.8pt; color: #374151; font-weight: 700; }
+            .doc-header .lado-tag { font-size: 8pt; color: #6b7280; text-align: right; }
 
             .sec-title {
               background: #eef6f0;
               color: #1B5E20;
               border-left: 4px solid #2E8B57;
-              padding: 4px 8px;
-              font-size: 9.3pt;
+              padding: 3.5px 8px;
+              font-size: 9.1pt;
               font-weight: 700;
               text-transform: uppercase;
-              margin: 9px 0 6px;
+              margin: 6.5px 0 4.5px;
             }
 
-            .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; }
-            .grid-3 { display: grid; grid-template-columns: 1.4fr 0.7fr 1fr; gap: 5px 12px; }
+            .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+            .grid-3 { display: grid; grid-template-columns: 1.4fr 0.7fr 1fr; gap: 4px 12px; }
             .full { grid-column: 1 / -1; }
 
             .box-preenchido {
               background: #f9fafb;
               border: 1px solid #d1d5db;
               border-radius: 5px;
-              padding: 6px 9px;
-              margin-bottom: 6px;
+              padding: 5px 8px;
+              margin-bottom: 5px;
             }
             .field-row {
-              font-size: 9.2pt;
+              font-size: 8.65pt;
+              line-height: 1.25;
               padding: 2px 0;
               border-bottom: 1px dotted #d1d5db;
+              overflow-wrap: anywhere;
+              word-break: break-word;
             }
             .field-row strong { color: #111827; }
 
             .q-item {
-              margin: 4.5px 0;
-              font-size: 9.1pt;
+              margin: 3.2px 0;
+              font-size: 8.9pt;
             }
             .q-line {
               border-bottom: 1px dotted #6b7280;
-              height: 16px;
+              height: 14px;
               margin-top: 1px;
             }
             .opt { white-space: nowrap; display: inline-block; margin-right: 10px; }
             .checkbox-grid {
               display: flex;
               flex-wrap: wrap;
-              gap: 4px 14px;
-              margin: 4px 0;
-              font-size: 9.1pt;
+              gap: 3px 14px;
+              margin: 3px 0;
+              font-size: 8.9pt;
             }
 
             .warn-box {
               background: #fffbeb;
               border: 1px solid #f59e0b;
               border-left: 4px solid #d97706;
-              padding: 7px 9px;
+              padding: 6px 8px;
               border-radius: 5px;
-              font-size: 8.5pt;
-              margin-top: 7px;
-              line-height: 1.35;
+              font-size: 8.15pt;
+              margin-top: 5px;
+              line-height: 1.28;
             }
 
             .termo-titulo {
@@ -3455,10 +3541,25 @@
     document.getElementById("btnSalvarConfigApi").addEventListener("click", () => {
       const url = document.getElementById("configApiUrl").value.trim();
       localStorage.setItem("mj_admin_api_url", url);
-      document.getElementById("setupNotice").classList.toggle("hidden", !!url);
-      mostrarToast("URL salva! Recarregando dados...");
+      const urlEfetiva = getAdminApiUrl();
+      document.getElementById("configApiUrl").value = url || "";
+      document.getElementById("setupNotice").classList.toggle("hidden", !!urlEfetiva);
+      mostrarToast(
+        url
+          ? "URL salva! Recarregando dados..."
+          : (urlEfetiva ? "URL personalizada removida; usando servidor padrão." : "URL removida (modo local).")
+      );
       atualizarTudo(false);
     });
+
+    function salvarPreferenciasAdmin() {
+      try {
+        localStorage.setItem(LS_ADMIN_PREFS, JSON.stringify({
+          autoRefresh: Boolean(document.getElementById("toggleAutoRefresh").checked),
+          som: Boolean(document.getElementById("toggleSom").checked)
+        }));
+      } catch (_) {}
+    }
 
     function iniciarPolling() {
       clearInterval(STATE.pollingTimer);
@@ -3473,7 +3574,10 @@
       const ativo = e.target.checked;
       document.getElementById("liveDot").style.background = ativo ? "#4ADE80" : "#94A3B8";
       document.getElementById("liveStatusText").textContent = ativo ? "Monitorando inscrições" : "Monitoramento pausado";
+      salvarPreferenciasAdmin();
     });
+
+    document.getElementById("toggleSom").addEventListener("change", salvarPreferenciasAdmin);
 
     // Restaura sessão na mesma aba
     (function restaurarSessao() {

@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cadastro - Instituto Xamânico Mistério da Jibóia</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="config.js?v=20261129g"></script>
+  <script src="config.js?v=20261129h"></script>
   <style>
     :root {
       --primary: #2E8B57;
@@ -451,8 +452,11 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
       statusEl.textContent = "Buscando endereço pelo CEP...";
       statusEl.style.color = "#2E8B57";
 
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+
       try {
-        const resp = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+        const resp = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`, controller ? { signal: controller.signal } : undefined);
         const dados = await resp.json();
         if (!dados || dados.erro) {
           statusEl.textContent = "CEP não encontrado. Preencha os campos manualmente.";
@@ -466,16 +470,90 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         document.getElementById("endCep").setCustomValidity("");
         document.getElementById("endEstado").setCustomValidity("");
         montarEnderecoCompleto();
-        statusEl.textContent = "Endereço preenchido! Informe agora o número e complemento.";
-        statusEl.style.color = "#27AE60";
-        document.getElementById("endNumero").focus();
-      } catch (_) {
-        statusEl.textContent = "Não foi possível consultar o CEP agora. Preencha manualmente.";
+        if (dados.logradouro) {
+          statusEl.textContent = "Endereço preenchido! Informe agora o número e complemento.";
+          statusEl.style.color = "#27AE60";
+          document.getElementById("endNumero").focus();
+        } else {
+          statusEl.textContent = "CEP geral da cidade encontrado! Informe agora sua Rua, Número e Bairro.";
+          statusEl.style.color = "#27AE60";
+          document.getElementById("endRua").focus();
+        }
+      } catch (err) {
+        statusEl.textContent = (err && err.name === "AbortError")
+          ? "Tempo limite excedido ao consultar o CEP. Preencha manualmente."
+          : "Não foi possível consultar o CEP agora. Preencha manualmente.";
         statusEl.style.color = "#E74C3C";
       } finally {
+        if (timer) clearTimeout(timer);
         btnCep.disabled = false;
       }
     }
+
+    const NOME_ESTADO_PARA_UF = {
+      "ACRE": "AC", "ALAGOAS": "AL", "AMAPA": "AP", "AMAZONAS": "AM", "BAHIA": "BA",
+      "CEARA": "CE", "DISTRITO FEDERAL": "DF", "ESPIRITO SANTO": "ES", "GOIAS": "GO",
+      "MARANHAO": "MA", "MATO GROSSO": "MT", "MATO GROSSO DO SUL": "MS", "MINAS GERAIS": "MG",
+      "PARA": "PA", "PARAIBA": "PB", "PARANA": "PR", "PERNAMBUCO": "PE", "PIAUI": "PI",
+      "RIO DE JANEIRO": "RJ", "RIO GRANDE DO NORTE": "RN", "RIO GRANDE DO SUL": "RS",
+      "RONDONIA": "RO", "RORAIMA": "RR", "SANTA CATARINA": "SC", "SAO PAULO": "SP",
+      "SERGIPE": "SE", "TOCANTINS": "TO"
+    };
+
+    function normalizarUfInput(rawValor) {
+      const semAcento = String(rawValor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .trim();
+      if (NOME_ESTADO_PARA_UF[semAcento]) {
+        return NOME_ESTADO_PARA_UF[semAcento];
+      }
+      const letras = semAcento.replace(/[^A-Z]/g, "");
+      if (NOME_ESTADO_PARA_UF[letras]) {
+        return NOME_ESTADO_PARA_UF[letras];
+      }
+      return letras.slice(0, 2);
+    }
+
+    const CAMPOS_TEXTO_OBRIGATORIOS = [
+      ["email", "E-mail"],
+      ["nome", "Nome Completo"],
+      ["rg", "RG"],
+      ["localNascimento", "Local de Nascimento"],
+      ["endRua", "Rua / Logradouro"],
+      ["endNumero", "Número"],
+      ["endComplemento", "Complemento"],
+      ["endBairro", "Bairro"],
+      ["endCidade", "Cidade"],
+      ["intencao", "Intenção / Propósito"],
+      ["estadoCivil", "Estado Civil"],
+      ["saude", "Questões de Saúde"],
+      ["dependencia", "Dependência Química"]
+    ];
+
+    function validarCamposTextoObrigatorios(mostrarFocus = false) {
+      for (const [id, label] of CAMPOS_TEXTO_OBRIGATORIOS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.value.trim().length === 0) {
+          el.setCustomValidity(`Preencha o campo ${label} (não deixe apenas espaços).`);
+          if (mostrarFocus) el.focus();
+          return { ok: false, el, label };
+        }
+        el.setCustomValidity("");
+      }
+      return { ok: true };
+    }
+
+    CAMPOS_TEXTO_OBRIGATORIOS.forEach(([id]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", () => {
+          if (el.value.trim().length > 0) el.setCustomValidity("");
+        });
+      }
+    });
 
     ["endRua", "endNumero", "endComplemento", "endBairro", "endCidade", "endEstado"].forEach(id => {
       document.getElementById(id).addEventListener("input", montarEnderecoCompleto);
@@ -492,7 +570,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
     });
 
     document.getElementById("endEstado").addEventListener("input", (e) => {
-      const uf = e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+      const uf = normalizarUfInput(e.target.value);
       e.target.value = uf;
       e.target.setCustomValidity(/^[A-Z]{2}$/.test(uf) ? "" : "Digite a sigla UF com 2 letras (ex.: SP).");
       montarEnderecoCompleto();
@@ -522,6 +600,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
 
     function sincronizarValidacaoCamposFormatados() {
       const cpfEl = document.getElementById("cpf");
+      cpfEl.value = formatarCpfInput(cpfEl.value);
       const cpfDigits = cpfEl.value.replace(/\D/g, "");
       if (cpfDigits.length === 11 && !validarCpfMatematico(cpfDigits)) {
         cpfEl.setCustomValidity("CPF inválido. Verifique os números digitados.");
@@ -544,12 +623,24 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
       cepEl.setCustomValidity(cepDigits.length === 8 ? "" : "Digite um CEP válido com 8 dígitos.");
 
       const ufEl = document.getElementById("endEstado");
-      const uf = ufEl.value.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+      const uf = normalizarUfInput(ufEl.value);
       ufEl.value = uf;
       ufEl.setCustomValidity(/^[A-Z]{2}$/.test(uf) ? "" : "Digite a sigla UF com 2 letras (ex.: SP).");
+
+      validarCamposTextoObrigatorios(false);
     }
 
     document.getElementById("btnEnviarCadastro").addEventListener("click", sincronizarValidacaoCamposFormatados);
+
+    ["cpf", "telefone", "endCep", "endEstado"].forEach(id => {
+      document.getElementById(id).addEventListener("change", sincronizarValidacaoCamposFormatados);
+    });
+
+    document.getElementById("formCadastro").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target && e.target.tagName !== "TEXTAREA") {
+        sincronizarValidacaoCamposFormatados();
+      }
+    });
 
     document.getElementById("telefone").addEventListener("input", (e) => {
       e.target.value = formatarTelefoneInput(e.target.value);
@@ -563,9 +654,20 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
 
     document.getElementById("formCadastro").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      if (btn && btn.disabled) return;
+
+      sincronizarValidacaoCamposFormatados();
       montarEnderecoCompleto();
 
       const mensagemDiv = document.getElementById("mensagem");
+      const checkTexto = validarCamposTextoObrigatorios(true);
+      if (!checkTexto.ok) {
+        mensagemDiv.textContent = `⚠️ Preencha o campo "${checkTexto.label}" (não deixe apenas espaços).`;
+        mensagemDiv.className = "erro";
+        return;
+      }
+
       const cpfInput = document.getElementById("cpf");
       const cpfFormatado = cpfInput.value.trim();
       const cpfLimpo = cpfFormatado.replace(/\D/g, "");
@@ -615,7 +717,6 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
       mensagemDiv.textContent = "Verificando cadastro...";
       mensagemDiv.className = "carregando";
 
-      const btn = e.target.querySelector('button[type="submit"]');
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...';
 
@@ -707,7 +808,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           const jaNoEvento = await verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo);
           if (jaNoEvento.jaInscrito) {
             statusEventoFinal = jaNoEvento.status || "Confirmado";
-            ehListaEspera = /espera/i.test(statusEventoFinal);
+            ehListaEspera = isRespostaListaEspera(statusEventoFinal);
           } else {
             let erroEvServidor = false;
             try {
@@ -718,7 +819,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
                 erroEvServidor = true;
                 throw new Error(parsedEv.error || "Erro ao registrar inscrição.");
               }
-              ehListaEspera = !!(parsedEv.text && /espera/i.test(parsedEv.text));
+              ehListaEspera = isRespostaListaEspera(parsedEv.text, parsedEv.json);
               statusEventoFinal = ehListaEspera ? "Lista de Espera" : "Confirmado";
               statusEventoMsg = parsedEv.text || "";
             } catch (errEv) {
@@ -727,7 +828,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
                 const jCheck = await verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo);
                 if (jCheck.jaInscrito) {
                   statusEventoFinal = jCheck.status || "Confirmado";
-                  ehListaEspera = /espera/i.test(statusEventoFinal);
+                  ehListaEspera = isRespostaListaEspera(statusEventoFinal);
                 } else {
                   erroEvento = true;
                   statusEventoMsg = errEv.message;
@@ -805,6 +906,18 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
             `Sua ficha e sua inscrição em "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" foram concluídas com sucesso!\n\n` +
             `${linhasPag.join("\n")}\n\n` +
             `🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.`;
+          const oldBtnPix = document.getElementById("btnCopiarPixCadastro");
+          if (oldBtnPix) oldBtnPix.remove();
+          if (pixTxt) {
+            const btnPix = document.createElement("button");
+            btnPix.type = "button";
+            btnPix.id = "btnCopiarPixCadastro";
+            btnPix.className = "btn btn-success";
+            btnPix.style.cssText = "background:#fff;color:#15803d;border:2px solid #22c55e;margin-bottom:10px;";
+            btnPix.innerHTML = '<i class="fas fa-copy"></i> Copiar chave Pix';
+            btnPix.onclick = () => copiarTextoComFeedback(pixTxt, btnPix);
+            btnVoltar.parentNode.insertBefore(btnPix, btnVoltar);
+          }
           btnVoltar.onclick = () => { window.location.href = "evento.html"; };
         }
 
@@ -814,8 +927,13 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         mensagemDiv.className = "erro";
       } finally {
         btn.disabled = false;
+        const txtBtnRestaurado = !eventoNome
+          ? "Enviar Cadastro"
+          : (eventoConfigAtual && eventoConfigAtual.ativo === false
+              ? "Salvar Apenas Cadastro Geral"
+              : "Finalizar Cadastro e Confirmar Vaga");
         btn.innerHTML = '<i class="fas fa-paper-plane"></i> <span id="btnEnviarTexto">' +
-          (eventoNome ? "Finalizar Cadastro e Confirmar Vaga" : "Enviar Cadastro") +
+          txtBtnRestaurado +
           "</span>";
       }
     });

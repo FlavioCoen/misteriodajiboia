@@ -176,6 +176,15 @@ function normalizarTelefoneWa(valor) {
   return "";
 }
 
+function normalizarTextoBusca(valor) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
 function interpretarRespostaPost(resp, texto) {
   const rawText = String(texto === null || texto === undefined ? "" : texto);
   const trimmed = rawText.trim();
@@ -195,11 +204,14 @@ function interpretarRespostaPost(resp, texto) {
     } catch (_) {}
   }
 
-  if (
-    /^<!doctype|^<html/i.test(trimmed) ||
-    /^\s*(erro|error|falha)\b/i.test(trimmed) ||
-    /\berro\s*:/i.test(trimmed)
-  ) {
+  if (/^<!doctype|^<html/i.test(trimmed)) {
+    return {
+      ok: false,
+      error: `Erro HTTP ${resp && resp.status ? resp.status : ""} no servidor. Tente novamente.`.trim()
+    };
+  }
+
+  if (/^\s*(erro|error|falha)\b/i.test(trimmed) || /\berro\s*:/i.test(trimmed)) {
     return { ok: false, error: trimmed || "Erro ao gravar dados." };
   }
 
@@ -210,10 +222,61 @@ function interpretarRespostaPost(resp, texto) {
   return { ok: true, text: rawText };
 }
 
+function isRespostaListaEspera(texto, jsonObj) {
+  if (jsonObj && typeof jsonObj === "object" && jsonObj.status) {
+    return /lista de espera|\bespera\b/i.test(String(jsonObj.status));
+  }
+  return /lista de espera|\bespera\b/i.test(String(texto || ""));
+}
+
+async function copiarTextoComFeedback(texto, btnEl) {
+  const str = String(texto || "").trim();
+  if (!str) return false;
+  let copiado = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(str);
+      copiado = true;
+    }
+  } catch (_) {}
+  if (!copiado) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      ta.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
+      document.body.appendChild(ta);
+      ta.select();
+      copiado = document.execCommand("copy");
+      ta.remove();
+    } catch (_) {}
+  }
+  if (btnEl && copiado) {
+    const original = btnEl.innerHTML;
+    btnEl.innerHTML = '<i class="fas fa-check"></i> Pix copiado!';
+    setTimeout(() => { btnEl.innerHTML = original; }, 2200);
+  }
+  return copiado;
+}
+
 function formatarValorReais(valor, fallback = "") {
   const txt = String(valor || "").trim();
   if (!txt) return fallback;
   return /^r\$/i.test(txt) ? txt : `R$ ${txt}`;
+}
+
+function mesclarObjetoPorTimestamp(localObj, remotoObj) {
+  const l = clonarObjetoSeguro(localObj);
+  const r = clonarObjetoSeguro(remotoObj);
+  const merged = Object.assign({}, r);
+  Object.entries(l).forEach(([k, valL]) => {
+    const valR = r[k];
+    const tsL = (valL && typeof valL === "object") ? (Number(valL.ts) || 0) : (typeof valL === "number" ? valL : 0);
+    const tsR = (valR && typeof valR === "object") ? (Number(valR.ts) || 0) : (typeof valR === "number" ? valR : 0);
+    if (!valR || tsL > tsR) {
+      merged[k] = valL;
+    }
+  });
+  return merged;
 }
 
 function mesclarMapaEventos(base, origem) {
@@ -224,13 +287,21 @@ function mesclarMapaEventos(base, origem) {
     }
   });
   if (origem._waMensagens && typeof origem._waMensagens === "object") {
-    base._waMensagens = clonarObjetoSeguro(origem._waMensagens);
+    const localTs = (base._waMensagens && Number(base._waMensagens._ts)) || 0;
+    const origemTs = Number(origem._waMensagens._ts) || 0;
+    if (!base._waMensagens || origemTs >= localTs) {
+      base._waMensagens = clonarObjetoSeguro(origem._waMensagens);
+    }
   }
   if (origem._excecoes && typeof origem._excecoes === "object") {
-    base._excecoes = clonarObjetoSeguro(origem._excecoes);
+    base._excecoes = base._excecoes
+      ? mesclarObjetoPorTimestamp(base._excecoes, origem._excecoes)
+      : clonarObjetoSeguro(origem._excecoes);
   }
   if (origem._questionarios && typeof origem._questionarios === "object") {
-    base._questionarios = clonarObjetoSeguro(origem._questionarios);
+    base._questionarios = base._questionarios
+      ? mesclarObjetoPorTimestamp(base._questionarios, origem._questionarios)
+      : clonarObjetoSeguro(origem._questionarios);
   }
   return base;
 }
@@ -246,6 +317,16 @@ async function carregarEventosMesclados() {
     if (localRaw) {
       resultado = mesclarMapaEventos(resultado, JSON.parse(localRaw));
     }
+    const localWa = localStorage.getItem("mj_wa_mensagens_v1");
+    const localExc = localStorage.getItem("mj_excecoes_v1");
+    const localQuest = localStorage.getItem("mj_questionarios_v1");
+    const metaLocal = {};
+    if (localWa) metaLocal._waMensagens = JSON.parse(localWa);
+    if (localExc) metaLocal._excecoes = JSON.parse(localExc);
+    if (localQuest) metaLocal._questionarios = JSON.parse(localQuest);
+    if (Object.keys(metaLocal).length > 0) {
+      resultado = mesclarMapaEventos(resultado, metaLocal);
+    }
   } catch (_) {}
 
   const apiUrl = getAdminApiUrl();
@@ -259,8 +340,9 @@ async function carregarEventosMesclados() {
     if (!resp.ok) throw new Error("Erro HTTP " + resp.status);
     const json = await resp.json();
     if (json && json.ok && json.config && typeof json.config === "object") {
-      salvarEventosConfigLocal(json.config);
-      return mesclarMapaEventos(resultado, json.config);
+      const mesclado = mesclarMapaEventos(resultado, json.config);
+      salvarEventosConfigLocal(mesclado);
+      return mesclado;
     }
   } catch (err) {
     console.warn("Erro ao buscar eventos remotos, usando fallback:", err.message);
