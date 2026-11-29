@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129b"></script>
+  <script src="config.js?v=20261129c"></script>
 
   <style>
     :root {
@@ -346,6 +346,10 @@
     }
 
     .person-card.espera { border-left-color: var(--accent); }
+    .person-card.excecao {
+      background: #F3E8FF;
+      border-left-color: #7C3AED;
+    }
     .person-card.novo { box-shadow: 0 0 0 2px #F59E0B, var(--shadow); }
 
     .person-top {
@@ -391,6 +395,7 @@
     .badge.espera { background: #FEF3C7; color: #92400E; }
     .badge.avisado { background: #DCFCE7; color: #166534; }
     .badge.pendente { background: #FEE2E2; color: #991B1B; }
+    .badge.excecao { background: #7C3AED; color: #fff; }
     .badge.novo { background: #F59E0B; color: #fff; }
 
     .card-actions {
@@ -670,6 +675,7 @@
             <button class="chip" data-filtro="nao_lembrado">Falta Lembrar</button>
             <button class="chip" data-filtro="nao_confirmado">Falta Confirmar</button>
             <button class="chip" data-filtro="confirmado">Confirmados</button>
+            <button class="chip" data-filtro="excecao">Exceções (+8)</button>
             <button class="chip" data-filtro="espera">Fila de espera</button>
             <button class="chip" data-filtro="primeira">1ª Consagração</button>
           </div>
@@ -902,7 +908,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.5</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.6</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -991,10 +997,11 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.5";
+    const APP_VERSION = "2026.11.29.6";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
+    const LS_EXCECOES = "mj_excecoes_v1";
 
     const WA_MENSAGENS_PADRAO = {
       inscricao:
@@ -1209,6 +1216,53 @@
       if (flag) map[k] = Date.now();
       else delete map[k];
       localStorage.setItem(LS_AVISADOS, JSON.stringify(map));
+    }
+
+    function getExcecoesMap() {
+      let local = {};
+      try {
+        local = JSON.parse(localStorage.getItem(LS_EXCECOES) || "{}");
+      } catch (_) {}
+      const remoto = (STATE.eventosConfig && STATE.eventosConfig._excecoes) || {};
+      return Object.assign({}, local, remoto);
+    }
+
+    function isExcecao(eventoId, pessoa) {
+      const map = getExcecoesMap();
+      return !!map[chavePessoa(eventoId, pessoa)];
+    }
+
+    async function setExcecao(eventoId, pessoa, flag) {
+      const k = chavePessoa(eventoId, pessoa);
+      let local = {};
+      try {
+        local = JSON.parse(localStorage.getItem(LS_EXCECOES) || "{}");
+      } catch (_) {}
+      if (flag) local[k] = Date.now();
+      else delete local[k];
+      localStorage.setItem(LS_EXCECOES, JSON.stringify(local));
+
+      if (!STATE.eventosConfig || typeof STATE.eventosConfig !== "object") {
+        STATE.eventosConfig = JSON.parse(JSON.stringify(EVENTOS_PADRAO));
+      }
+      STATE.eventosConfig._excecoes = Object.assign({}, STATE.eventosConfig._excecoes || {}, local);
+      if (!flag) delete STATE.eventosConfig._excecoes[k];
+
+      try {
+        await chamarAdminPost({
+          acao: "salvarEventosConfig",
+          config: STATE.eventosConfig
+        });
+      } catch (_) {}
+    }
+
+    async function toggleExcecaoManual(idx) {
+      const pessoa = STATE.inscritos[idx];
+      if (!pessoa) return;
+      const atual = isExcecao(STATE.eventoSelecionado, pessoa);
+      await setExcecao(STATE.eventoSelecionado, pessoa, !atual);
+      renderizarInscritos();
+      mostrarToast(!atual ? "Marcado como Exceção (Vaga Extra)." : "Marcação de exceção removida.");
     }
 
     function limparMarcacoesWa() {
@@ -1521,20 +1575,32 @@
       badgeNav.textContent = pendentesWa;
       badgeNav.classList.toggle("hidden", pendentesWa === 0);
 
+      const ordemConfirmadosMap = new Map();
+      let seqConf = 0;
+      lista.forEach((item, i) => {
+        if (!(item.Status || "").toLowerCase().includes("espera")) {
+          seqConf++;
+          ordemConfirmadosMap.set(i, seqConf);
+        }
+      });
+
       const filtrada = lista
         .map((p, idx) => ({ p, idx }))
-        .filter(({ p }) => {
+        .filter(({ p, idx }) => {
           const st = (p.Status || "").toLowerCase();
+          const isEsperaItem = st.includes("espera");
           const jaConsagrou = (p.JaConsagrei || "").toLowerCase();
           const avisadoInsc = isAvisado(STATE.eventoSelecionado, p, "inscricao");
           const avisadoLemb = isAvisado(STATE.eventoSelecionado, p, "lembrar");
           const avisadoConf = isAvisado(STATE.eventoSelecionado, p, "confirmar");
+          const ehExcecaoItem = !isEsperaItem && (isExcecao(STATE.eventoSelecionado, p) || (ordemConfirmadosMap.get(idx) || 0) > 8);
 
           if (filtro === "nao_avisado" && avisadoInsc) return false;
           if (filtro === "nao_lembrado" && avisadoLemb) return false;
           if (filtro === "nao_confirmado" && avisadoConf) return false;
-          if (filtro === "confirmado" && st.includes("espera")) return false;
-          if (filtro === "espera" && !st.includes("espera")) return false;
+          if (filtro === "confirmado" && isEsperaItem) return false;
+          if (filtro === "excecao" && !ehExcecaoItem) return false;
+          if (filtro === "espera" && !isEsperaItem) return false;
           if (filtro === "primeira" && jaConsagrou !== "não" && jaConsagrou !== "nao") return false;
 
           if (termo) {
@@ -1555,6 +1621,9 @@
       container.innerHTML = filtrada.map(({ p, idx }) => {
         const st = p.Status || "Confirmado";
         const isEspera = st.toLowerCase().includes("espera");
+        const ehExcecaoMarcada = isExcecao(STATE.eventoSelecionado, p);
+        const ordemConf = ordemConfirmadosMap.get(idx) || 0;
+        const ehExcecao = !isEspera && (ehExcecaoMarcada || ordemConf > 8);
         const avisado = isAvisado(STATE.eventoSelecionado, p, "inscricao");
         const avisadoLemb = isAvisado(STATE.eventoSelecionado, p, "lembrar");
         const avisadoConf = isAvisado(STATE.eventoSelecionado, p, "confirmar");
@@ -1566,7 +1635,7 @@
         );
 
         return `
-          <div class="person-card ${isEspera ? "espera" : ""} ${isNovo ? "novo" : ""}">
+          <div class="person-card ${isEspera ? "espera" : ""} ${ehExcecao ? "excecao" : ""} ${isNovo ? "novo" : ""}">
             <div class="person-top">
               <div>
                 <div class="person-name">${idx + 1}. ${escapeHtml(p.NomeCompleto || "Sem nome")}</div>
@@ -1575,6 +1644,11 @@
               <div class="badges">
                 ${isNovo ? `<span class="badge novo">NOVO</span>` : ""}
                 <span class="badge ${isEspera ? "espera" : ""}">${escapeHtml(st)}</span>
+                ${ehExcecao ? `
+                  <span class="badge excecao" style="cursor:pointer;" title="Vaga extra / além das 8 vagas" onclick="toggleExcecaoManual(${idx})">
+                    Exceção (+8)
+                  </span>
+                ` : ""}
                 <span class="badge ${avisado ? "avisado" : "pendente"}" style="cursor:pointer;" title="Toque para marcar/desmarcar Inscrição" onclick="toggleAvisadoManual(${idx}, 'inscricao')">
                   ${avisado ? "WA Inscrição ✓" : "Falta Inscrição"}
                 </span>
@@ -1726,7 +1800,15 @@
     async function promoverInscrito(idx) {
       const pessoa = STATE.inscritos[idx];
       if (!pessoa) return;
-      if (!confirm(`Confirmar "${pessoa.NomeCompleto}" como inscrito(a) (status Confirmado) neste evento?`)) {
+      const confirmadosAntes = (STATE.inscritos || []).filter(
+        item => !(item.Status || "").toLowerCase().includes("espera")
+      ).length;
+      const seraExcecao = confirmadosAntes >= 8;
+      const msgConfirm = seraExcecao
+        ? `Já existem ${confirmadosAntes} confirmados. Confirmar "${pessoa.NomeCompleto}" como EXCEÇÃO (vaga extra além de 8)?`
+        : `Confirmar "${pessoa.NomeCompleto}" como inscrito(a) (status Confirmado) neste evento?`;
+
+      if (!confirm(msgConfirm)) {
         return;
       }
       try {
@@ -1738,7 +1820,14 @@
           nome: pessoa.NomeCompleto || "",
           novoStatus: "Confirmado"
         });
-        mostrarToast(`${pessoa.NomeCompleto} adicionado(a) como Confirmado!`);
+        if (seraExcecao) {
+          await setExcecao(STATE.eventoSelecionado, pessoa, true);
+        }
+        mostrarToast(
+          seraExcecao
+            ? `${pessoa.NomeCompleto} confirmado(a) como Exceção (+8)!`
+            : `${pessoa.NomeCompleto} adicionado(a) como Confirmado!`
+        );
         await atualizarTudo(true);
       } catch (err) {
         alert("Erro ao promover: " + err.message);

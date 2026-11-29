@@ -154,6 +154,9 @@ function mesclarMapaEventos(base, origem) {
   if (origem._waMensagens && typeof origem._waMensagens === "object") {
     base._waMensagens = Object.assign({}, origem._waMensagens);
   }
+  if (origem._excecoes && typeof origem._excecoes === "object") {
+    base._excecoes = Object.assign({}, origem._excecoes);
+  }
   return base;
 }
 
