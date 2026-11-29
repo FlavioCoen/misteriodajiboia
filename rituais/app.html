@@ -832,7 +832,7 @@
         <div class="panel-card">
           <h2><i class="fab fa-whatsapp"></i> Mensagens de WhatsApp</h2>
           <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
-            Edite abaixo os 3 modelos de mensagens enviados pelos botões nos cards dos inscritos.
+            Edite abaixo os 4 modelos de mensagens enviados pelos botões nos cards dos inscritos.
           </p>
 
           <div class="notice-setup" style="display:block;margin-bottom:14px;">
@@ -869,9 +869,14 @@
             <textarea id="msgWaConfirmar" class="input" rows="6" placeholder="Mensagem enviada ao clicar em Confirmar..."></textarea>
           </div>
 
+          <div class="field">
+            <label for="msgWaDesistencia"><i class="fab fa-whatsapp" style="color:#D97706;"></i> Mensagem: Vaga por Desistência (Fila de Espera)</label>
+            <textarea id="msgWaDesistencia" class="input" rows="6" placeholder="Mensagem enviada para quem está na fila de espera quando houver desistência..."></textarea>
+          </div>
+
           <div style="display:grid;gap:8px;">
             <button type="button" id="btnSalvarMensagensWa" class="btn btn-primary btn-block" onclick="salvarMensagensWa()">
-              <i class="fas fa-save"></i> Salvar as 3 Mensagens
+              <i class="fas fa-save"></i> Salvar Mensagens
             </button>
             <button type="button" class="btn btn-outline btn-block" onclick="restaurarMensagensWaPadrao()">
               <i class="fas fa-undo"></i> Restaurar Modelos Padrão
@@ -897,7 +902,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.4</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.5</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -986,7 +991,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.4";
+    const APP_VERSION = "2026.11.29.5";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1011,7 +1016,12 @@
       confirmar:
         "Olá {primeiro_nome}, tudo bem? 💚\n\n" +
         "Gostaria de confirmar a sua presença para o trabalho *{evento}* no dia {data} (chegada às {chegada}).\n\n" +
-        "Sua vaga está reservada! Pode nos confirmar por aqui se está tudo certo para sua participação? 🙏"
+        "Sua vaga está reservada! Pode nos confirmar por aqui se está tudo certo para sua participação? 🙏",
+      desistencia:
+        "Olá {primeiro_nome}! Tudo bem? 🌸\n\n" +
+        "Houve uma desistência para o nosso encontro *{evento}* no dia {data} e surgiu uma vaga!\n\n" +
+        "Como você está na fila de espera, gostaria de saber se você gostaria de participar? 💚\n\n" +
+        "Se puder confirmar por aqui, já adiciono você como inscrita(o)! 🙏"
     };
 
     let campoWaAtivo = null;
@@ -1217,7 +1227,8 @@
       return {
         inscricao: remoto.inscricao || local.inscricao || WA_MENSAGENS_PADRAO.inscricao,
         lembrar: remoto.lembrar || local.lembrar || WA_MENSAGENS_PADRAO.lembrar,
-        confirmar: remoto.confirmar || local.confirmar || WA_MENSAGENS_PADRAO.confirmar
+        confirmar: remoto.confirmar || local.confirmar || WA_MENSAGENS_PADRAO.confirmar,
+        desistencia: remoto.desistencia || local.desistencia || WA_MENSAGENS_PADRAO.desistencia
       };
     }
 
@@ -1226,12 +1237,14 @@
       const elInsc = document.getElementById("msgWaInscricao");
       const elLemb = document.getElementById("msgWaLembrar");
       const elConf = document.getElementById("msgWaConfirmar");
+      const elDesist = document.getElementById("msgWaDesistencia");
       if (elInsc) elInsc.value = msgs.inscricao;
       if (elLemb) elLemb.value = msgs.lembrar;
       if (elConf) elConf.value = msgs.confirmar;
+      if (elDesist) elDesist.value = msgs.desistencia;
     }
 
-    ["msgWaInscricao", "msgWaLembrar", "msgWaConfirmar"].forEach(id => {
+    ["msgWaInscricao", "msgWaLembrar", "msgWaConfirmar", "msgWaDesistencia"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("focus", () => { campoWaAtivo = el; });
     });
@@ -1250,7 +1263,8 @@
       const msgs = {
         inscricao: document.getElementById("msgWaInscricao").value.trim() || WA_MENSAGENS_PADRAO.inscricao,
         lembrar: document.getElementById("msgWaLembrar").value.trim() || WA_MENSAGENS_PADRAO.lembrar,
-        confirmar: document.getElementById("msgWaConfirmar").value.trim() || WA_MENSAGENS_PADRAO.confirmar
+        confirmar: document.getElementById("msgWaConfirmar").value.trim() || WA_MENSAGENS_PADRAO.confirmar,
+        desistencia: document.getElementById("msgWaDesistencia").value.trim() || WA_MENSAGENS_PADRAO.desistencia
       };
 
       localStorage.setItem(LS_WA_MENSAGENS, JSON.stringify(msgs));
@@ -1277,15 +1291,16 @@
         mostrarToast("Mensagens salvas localmente (erro ao sincronizar: " + err.message + ")");
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-save"></i> Salvar as 3 Mensagens';
+        btn.innerHTML = '<i class="fas fa-save"></i> Salvar Mensagens';
       }
     }
 
     function restaurarMensagensWaPadrao() {
-      if (!confirm("Deseja restaurar os 3 textos para o modelo padrão? (Lembre-se de salvar depois)")) return;
+      if (!confirm("Deseja restaurar os 4 textos para o modelo padrão? (Lembre-se de salvar depois)")) return;
       document.getElementById("msgWaInscricao").value = WA_MENSAGENS_PADRAO.inscricao;
       document.getElementById("msgWaLembrar").value = WA_MENSAGENS_PADRAO.lembrar;
       document.getElementById("msgWaConfirmar").value = WA_MENSAGENS_PADRAO.confirmar;
+      document.getElementById("msgWaDesistencia").value = WA_MENSAGENS_PADRAO.desistencia;
       mostrarToast("Modelos padrão restaurados. Clique em Salvar para confirmar.");
     }
 
@@ -1543,6 +1558,7 @@
         const avisado = isAvisado(STATE.eventoSelecionado, p, "inscricao");
         const avisadoLemb = isAvisado(STATE.eventoSelecionado, p, "lembrar");
         const avisadoConf = isAvisado(STATE.eventoSelecionado, p, "confirmar");
+        const avisadoDesist = isAvisado(STATE.eventoSelecionado, p, "desistencia");
         const isPrimeira = (p.JaConsagrei || "").toLowerCase().startsWith("n");
         const isNovo = STATE.alertasPendentes.some(
           a => a.eventoId === STATE.eventoSelecionado &&
@@ -1568,6 +1584,11 @@
                 <span class="badge ${avisadoConf ? "avisado" : "pendente"}" style="cursor:pointer;" title="Toque para marcar/desmarcar Confirmar" onclick="toggleAvisadoManual(${idx}, 'confirmar')">
                   ${avisadoConf ? "WA Confirmar ✓" : "Falta Confirmar"}
                 </span>
+                ${isEspera ? `
+                  <span class="badge ${avisadoDesist ? "avisado" : "espera"}" style="cursor:pointer;" title="Toque para marcar/desmarcar oferta de vaga" onclick="toggleAvisadoManual(${idx}, 'desistencia')">
+                    ${avisadoDesist ? "Vaga Ofertada ✓" : "Fila: Aguardando"}
+                  </span>
+                ` : ""}
               </div>
             </div>
 
@@ -1587,12 +1608,17 @@
               <button class="btn btn-primary btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx}, 'confirmar')">
                 <i class="fab fa-whatsapp"></i> Confirmar
               </button>
+              ${isEspera ? `
+                <button class="btn btn-wa btn-sm" style="background:#D97706;" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx}, 'desistencia')">
+                  <i class="fab fa-whatsapp"></i> Oferecer Vaga
+                </button>
+              ` : ""}
               <button class="btn btn-outline btn-sm" onclick="toggleAvisadoManual(${idx})">
                 <i class="fas fa-check-double"></i> ${avisado ? "Desmarcar WA" : "Marcar Avisado"}
               </button>
               ${isEspera && apiConectada ? `
-                <button class="btn btn-info btn-sm" onclick="promoverInscrito(${idx})">
-                  <i class="fas fa-arrow-up"></i> Promover vaga
+                <button class="btn btn-primary btn-sm" onclick="promoverInscrito(${idx})">
+                  <i class="fas fa-user-check"></i> Confirmar na Vaga
                 </button>
               ` : ""}
               ${apiConectada ? `
@@ -1688,8 +1714,8 @@
         );
         if (proximoEspera >= 0) {
           const prox = STATE.inscritos[proximoEspera];
-          if (confirm(`Existe fila de espera! Deseja promover "${prox.NomeCompleto}" para Confirmado agora?`)) {
-            await promoverInscrito(proximoEspera);
+          if (confirm(`Existe fila de espera! O próximo da lista é "${prox.NomeCompleto}".\n\nDeseja abrir o WhatsApp com a mensagem de desistência para perguntar se gostaria de participar?\n\n(Se ela confirmar, clique em "Confirmar na Vaga" no card dela.)`)) {
+            abrirWhatsAppInscrito(STATE.eventoSelecionado, proximoEspera, "desistencia");
           }
         }
       } catch (err) {
@@ -1700,6 +1726,9 @@
     async function promoverInscrito(idx) {
       const pessoa = STATE.inscritos[idx];
       if (!pessoa) return;
+      if (!confirm(`Confirmar "${pessoa.NomeCompleto}" como inscrito(a) (status Confirmado) neste evento?`)) {
+        return;
+      }
       try {
         await chamarAdminPost({
           acao: "atualizarStatus",
@@ -1709,7 +1738,7 @@
           nome: pessoa.NomeCompleto || "",
           novoStatus: "Confirmado"
         });
-        mostrarToast(`${pessoa.NomeCompleto} promovido para Confirmado!`);
+        mostrarToast(`${pessoa.NomeCompleto} adicionado(a) como Confirmado!`);
         await atualizarTudo(true);
       } catch (err) {
         alert("Erro ao promover: " + err.message);
