@@ -110,7 +110,20 @@
       50% { transform: scale(1.02); }
     }
     .btn-pulse { animation: pulseBtn 1.5s infinite; }
-    @media (max-width: 640px) { .form-card { padding: 20px; } }
+    .addr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .addr-row-cep { display: flex; gap: 10px; align-items: stretch; }
+    .addr-row-cep .form-input { flex: 1; }
+    .btn-cep {
+      background: var(--primary); color: #fff; border: none; border-radius: var(--radius);
+      padding: 0 16px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-cep:disabled { opacity: 0.6; cursor: not-allowed; }
+    .cep-status { font-size: 0.85rem; margin-top: 6px; color: #64748B; }
+    @media (max-width: 640px) {
+      .form-card { padding: 20px; }
+      .addr-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -169,9 +182,44 @@
         </div>
 
         <div class="form-group">
-          <label for="endereco" class="form-label">Endereço (rua, bairro, número e complemento)</label>
-          <input type="text" id="endereco" name="endereco" class="form-input" placeholder="Rua, número, bairro, complemento...">
+          <label for="endCep" class="form-label required">CEP (preenche o endereço automaticamente)</label>
+          <div class="addr-row-cep">
+            <input type="text" id="endCep" class="form-input" maxlength="9" placeholder="00000-000" inputmode="numeric">
+            <button type="button" id="btnBuscarCep" class="btn-cep">
+              <i class="fas fa-search"></i> Buscar CEP
+            </button>
+          </div>
+          <div id="cepStatus" class="cep-status"></div>
         </div>
+
+        <div class="addr-grid">
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="endRua" class="form-label required">Rua / Logradouro</label>
+            <input type="text" id="endRua" class="form-input" placeholder="Ex: Rua Francisco Marengo" required>
+          </div>
+          <div class="form-group">
+            <label for="endNumero" class="form-label required">Número</label>
+            <input type="text" id="endNumero" class="form-input" placeholder="Ex: 745" required>
+          </div>
+          <div class="form-group">
+            <label for="endComplemento" class="form-label">Complemento</label>
+            <input type="text" id="endComplemento" class="form-input" placeholder="Apto, bloco, casa...">
+          </div>
+          <div class="form-group">
+            <label for="endBairro" class="form-label required">Bairro</label>
+            <input type="text" id="endBairro" class="form-input" placeholder="Ex: Tatuapé" required>
+          </div>
+          <div class="form-group">
+            <label for="endCidade" class="form-label required">Cidade</label>
+            <input type="text" id="endCidade" class="form-input" placeholder="Ex: São Paulo" required>
+          </div>
+          <div class="form-group">
+            <label for="endEstado" class="form-label required">Estado (UF)</label>
+            <input type="text" id="endEstado" class="form-input" maxlength="2" placeholder="SP" style="text-transform:uppercase;" required>
+          </div>
+        </div>
+
+        <input type="hidden" id="endereco" name="endereco">
 
         <hr class="divider">
 
@@ -350,6 +398,85 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         });
     }
 
+    function formatarCepInput(valor) {
+      const v = String(valor || "").replace(/\D/g, "").slice(0, 8);
+      return v.length > 5 ? `${v.slice(0, 5)}-${v.slice(5)}` : v;
+    }
+
+    function montarEnderecoCompleto() {
+      const rua = document.getElementById("endRua").value.trim();
+      const numero = document.getElementById("endNumero").value.trim();
+      const comp = document.getElementById("endComplemento").value.trim();
+      const bairro = document.getElementById("endBairro").value.trim();
+      const cidade = document.getElementById("endCidade").value.trim();
+      const estado = document.getElementById("endEstado").value.trim().toUpperCase();
+      const cep = document.getElementById("endCep").value.trim();
+
+      const partes = [];
+      if (rua) partes.push(numero ? `${rua}, nº ${numero}` : rua);
+      else if (numero) partes.push(`nº ${numero}`);
+      if (comp) partes.push(`Compl.: ${comp}`);
+      if (bairro) partes.push(`Bairro: ${bairro}`);
+      if (cidade || estado) partes.push([cidade, estado].filter(Boolean).join("/"));
+      if (cep) partes.push(`CEP: ${cep}`);
+
+      document.getElementById("endereco").value = partes.join(" - ");
+    }
+
+    async function buscarEnderecoPorCep() {
+      const cepInput = document.getElementById("endCep");
+      const statusEl = document.getElementById("cepStatus");
+      const btnCep = document.getElementById("btnBuscarCep");
+      const cepLimpo = cepInput.value.replace(/\D/g, "");
+
+      if (cepLimpo.length !== 8) {
+        statusEl.textContent = "Digite um CEP válido com 8 dígitos.";
+        statusEl.style.color = "#E74C3C";
+        return;
+      }
+
+      btnCep.disabled = true;
+      statusEl.textContent = "Buscando endereço pelo CEP...";
+      statusEl.style.color = "#2E8B57";
+
+      try {
+        const resp = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+        const dados = await resp.json();
+        if (!dados || dados.erro) {
+          statusEl.textContent = "CEP não encontrado. Preencha os campos manualmente.";
+          statusEl.style.color = "#E74C3C";
+          return;
+        }
+        if (dados.logradouro) document.getElementById("endRua").value = dados.logradouro;
+        if (dados.bairro) document.getElementById("endBairro").value = dados.bairro;
+        if (dados.localidade) document.getElementById("endCidade").value = dados.localidade;
+        if (dados.uf) document.getElementById("endEstado").value = dados.uf;
+        montarEnderecoCompleto();
+        statusEl.textContent = "Endereço preenchido! Informe agora o número e complemento.";
+        statusEl.style.color = "#27AE60";
+        document.getElementById("endNumero").focus();
+      } catch (_) {
+        statusEl.textContent = "Não foi possível consultar o CEP agora. Preencha manualmente.";
+        statusEl.style.color = "#E74C3C";
+      } finally {
+        btnCep.disabled = false;
+      }
+    }
+
+    ["endRua", "endNumero", "endComplemento", "endBairro", "endCidade", "endEstado"].forEach(id => {
+      document.getElementById(id).addEventListener("input", montarEnderecoCompleto);
+    });
+
+    document.getElementById("endCep").addEventListener("input", (e) => {
+      e.target.value = formatarCepInput(e.target.value);
+      montarEnderecoCompleto();
+      if (e.target.value.replace(/\D/g, "").length === 8) {
+        buscarEnderecoPorCep();
+      }
+    });
+
+    document.getElementById("btnBuscarCep").addEventListener("click", buscarEnderecoPorCep);
+
     document.getElementById("cpf").addEventListener("input", (e) => {
       e.target.value = formatarCpfInput(e.target.value);
     });
@@ -360,6 +487,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
 
     document.getElementById("formCadastro").addEventListener("submit", async (e) => {
       e.preventDefault();
+      montarEnderecoCompleto();
 
       const mensagemDiv = document.getElementById("mensagem");
       const cpfFormatado = document.getElementById("cpf").value.trim();
