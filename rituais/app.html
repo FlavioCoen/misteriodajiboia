@@ -924,7 +924,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.11</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.12</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -1013,7 +1013,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.11";
+    const APP_VERSION = "2026.11.29.12";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -2438,12 +2438,12 @@
           <meta charset="UTF-8" />
           <title>Anamnese e Termo A4 - ${escapeHtml(p.NomeCompleto || "")}</title>
           <style>
-            @page { size: A4 portrait; margin: 12mm 14mm; }
+            @page { size: A4 portrait; margin: 0; }
             * { box-sizing: border-box; margin: 0; padding: 0; }
             body {
               font-family: Arial, Helvetica, sans-serif;
-              font-size: 9.8pt;
-              line-height: 1.42;
+              font-size: 9.5pt;
+              line-height: 1.38;
               color: #1f2937;
               background: #e5e7eb;
             }
@@ -2471,40 +2471,43 @@
               font-size: 14px;
               font-weight: 700;
             }
-            .doc-wrap {
-              max-width: 210mm;
-              margin: 12px auto 24px;
+            .a4-page {
+              display: block;
+              width: 210mm;
+              height: 296mm;
+              margin: 12px auto;
               background: #fff;
-              padding: 12mm 14mm;
+              padding: 10mm 13mm;
               box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+              overflow: hidden;
+              page-break-after: always;
+              break-after: page;
+            }
+            .a4-page.last-page {
+              page-break-after: auto;
+              break-after: auto;
             }
             .doc-header {
               display: flex;
               justify-content: space-between;
               align-items: flex-end;
               border-bottom: 2px solid #2E8B57;
-              padding-bottom: 7px;
-              margin-bottom: 10px;
+              padding-bottom: 5px;
+              margin-bottom: 8px;
             }
-            .doc-header h1 { font-size: 13pt; color: #1B5E20; }
-            .doc-header .sub { font-size: 9.4pt; color: #374151; font-weight: 700; }
-            .doc-header .lado-tag { font-size: 8.5pt; color: #6b7280; text-align: right; }
+            .doc-header h1 { font-size: 12.5pt; color: #1B5E20; }
+            .doc-header .sub { font-size: 9pt; color: #374151; font-weight: 700; }
+            .doc-header .lado-tag { font-size: 8.2pt; color: #6b7280; text-align: right; }
 
             .sec-title {
               background: #eef6f0;
               color: #1B5E20;
               border-left: 4px solid #2E8B57;
               padding: 4px 8px;
-              font-size: 9.6pt;
+              font-size: 9.3pt;
               font-weight: 700;
               text-transform: uppercase;
-              margin: 12px 0 6px;
-              break-after: avoid;
-              page-break-after: avoid;
-            }
-            .block-keep {
-              break-inside: avoid;
-              page-break-inside: avoid;
+              margin: 9px 0 6px;
             }
 
             .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; }
@@ -2515,133 +2518,114 @@
               background: #f9fafb;
               border: 1px solid #d1d5db;
               border-radius: 5px;
-              padding: 7px 10px;
-              margin-bottom: 8px;
+              padding: 6px 9px;
+              margin-bottom: 6px;
             }
             .field-row {
-              font-size: 9.4pt;
+              font-size: 9.2pt;
               padding: 2px 0;
               border-bottom: 1px dotted #d1d5db;
             }
             .field-row strong { color: #111827; }
 
             .q-item {
-              margin: 6px 0;
-              font-size: 9.5pt;
-              break-inside: avoid;
-              page-break-inside: avoid;
+              margin: 4.5px 0;
+              font-size: 9.1pt;
             }
             .q-line {
               border-bottom: 1px dotted #6b7280;
-              height: 17px;
-              margin-top: 2px;
+              height: 16px;
+              margin-top: 1px;
             }
-            .q-inline-dots {
-              color: #4b5563;
-              letter-spacing: 0.5px;
-            }
+            .opt { white-space: nowrap; display: inline-block; margin-right: 10px; }
             .checkbox-grid {
               display: flex;
               flex-wrap: wrap;
-              gap: 6px 16px;
-              margin: 5px 0;
-              font-size: 9.4pt;
+              gap: 4px 14px;
+              margin: 4px 0;
+              font-size: 9.1pt;
             }
 
             .warn-box {
               background: #fffbeb;
               border: 1px solid #f59e0b;
               border-left: 4px solid #d97706;
-              padding: 8px 10px;
+              padding: 7px 9px;
               border-radius: 5px;
-              font-size: 8.9pt;
-              margin: 8px 0;
-              line-height: 1.38;
-              break-inside: avoid;
-              page-break-inside: avoid;
+              font-size: 8.5pt;
+              margin-top: 7px;
+              line-height: 1.35;
             }
 
-            .termo-box {
-              margin-top: 12px;
-              padding-top: 6px;
-            }
             .termo-titulo {
               text-align: center;
-              font-size: 11.5pt;
+              font-size: 11pt;
               font-weight: 700;
               color: #1B5E20;
               border-top: 2px solid #2E8B57;
               border-bottom: 1px solid #2E8B57;
-              padding: 6px 0;
-              margin-bottom: 10px;
+              padding: 5px 0;
+              margin: 8px 0 8px;
             }
             .termo-texto p {
-              font-size: 9.3pt;
+              font-size: 8.85pt;
               text-align: justify;
-              margin-bottom: 7px;
-              line-height: 1.44;
+              margin-bottom: 6px;
+              line-height: 1.38;
             }
             .aceites-grid {
               display: grid;
               grid-template-columns: 1fr 1fr;
-              gap: 4px 12px;
+              gap: 3px 12px;
               background: #f3f4f6;
               border: 1px solid #d1d5db;
               border-radius: 5px;
-              padding: 6px 9px;
-              font-size: 8.6pt;
-              margin: 8px 0;
-              break-inside: avoid;
+              padding: 5px 8px;
+              font-size: 8.3pt;
+              margin: 6px 0;
             }
             .assinaturas {
-              margin-top: 16px;
+              margin-top: 12px;
               display: grid;
               grid-template-columns: 1fr 1fr;
               gap: 24px;
               text-align: center;
-              font-size: 9.2pt;
-              break-inside: avoid;
+              font-size: 8.9pt;
             }
             .assinatura-box .linha {
               border-top: 1px solid #111827;
-              margin-top: 32px;
+              margin-top: 28px;
               padding-top: 4px;
             }
             .entrevistador-box {
-              margin-top: 16px;
+              margin-top: 8px;
               text-align: right;
-              font-size: 9.3pt;
-              break-inside: avoid;
+              font-size: 8.9pt;
             }
             .entrevistador-box .linha-ent {
               display: inline-block;
-              width: 280px;
+              width: 270px;
               border-top: 1px solid #111827;
               padding-top: 3px;
               text-align: center;
-              margin-top: 24px;
+              margin-top: 20px;
             }
             .menor-gestante-box {
-              margin-top: 14px;
+              margin-top: 6px;
               border: 1px dashed #6b7280;
               border-radius: 5px;
-              padding: 8px 10px;
-              font-size: 8.8pt;
-              line-height: 1.4;
-              break-inside: avoid;
-            }
-            .page-break {
-              page-break-before: always;
-              break-before: page;
+              padding: 6px 8px;
+              font-size: 8.3pt;
+              line-height: 1.35;
             }
 
             @media print {
               body { background: #fff; }
               .no-print { display: none !important; }
-              .doc-wrap {
-                max-width: none;
+              .a4-page {
+                width: 210mm;
+                height: 296mm;
                 margin: 0;
-                padding: 0;
                 box-shadow: none;
               }
             }
@@ -2650,25 +2634,31 @@
         <body>
           <div class="print-toolbar no-print">
             <div class="print-tip">
-              <strong>Impressão A4 Frente e Verso:</strong> na janela de impressão, selecione papel <b>A4</b> e ative <b>Imprimir nos dois lados (frente e verso)</b>.
+              <strong>Impressão A4 Frente e Verso (4 páginas / 2 folhas):</strong> selecione papel <b>A4</b>, escala <b>100%</b> e ative <b>Imprimir nos dois lados (frente e verso)</b>.
             </div>
-            <button class="btn-print" onclick="window.print()">🖨️ Imprimir A4 (Frente e Verso)</button>
+            <button class="btn-print" onclick="window.print()">🖨️ Imprimir A4 (4 páginas)</button>
           </div>
 
-          <div class="doc-wrap">
+          <!-- PÁGINA 1/4 (FOLHA 1 FRENTE) -->
+          <div class="a4-page">
             <div class="doc-header">
               <div>
                 <h1>INSTITUTO XAMÂNICO MISTÉRIO DA JIBÓIA</h1>
-                <div class="sub">Ficha Cadastral, Anamnese Completa e Termo de Responsabilidade (Resolução CONAD nº 01/2010)</div>
+                <div class="sub">Ficha Cadastral, Vida Familiar e Profissional (Resolução CONAD nº 01/2010)</div>
               </div>
               <div class="lado-tag">
+                <div><strong>Página 1/4 (Folha 1 - Frente)</strong></div>
                 <div>Cadastro digital: ${escapeHtml(dataCad || "-")}</div>
-                <div>Data do Ritual: ____/____/20____</div>
               </div>
             </div>
 
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div class="field-row"><strong>Ritual / Trabalho:</strong> ____________________________________</div>
+              <div class="field-row"><strong>Data do Encontro:</strong> ______ / ______ / 20______</div>
+            </div>
+
             <div class="sec-title">Ficha Cadastral (Dados Pré-preenchidos)</div>
-            <div class="box-preenchido block-keep">
+            <div class="box-preenchido">
               <div class="grid-2">
                 <div class="field-row full"><strong>Nome Completo:</strong> ${valOuLinha(p.NomeCompleto)}</div>
                 <div class="field-row"><strong>CPF:</strong> ${valOuLinha(p.CPF, "............................................")}</div>
@@ -2677,7 +2667,7 @@
                 <div class="field-row"><strong>Local de Nascimento:</strong> ${valOuLinha(p.LocalNascimento, ".......................................")}</div>
                 <div class="field-row"><strong>WhatsApp / Celular:</strong> ${valOuLinha(p.Telefone, ".........................................")}</div>
                 <div class="field-row"><strong>E-mail:</strong> ${valOuLinha(p.Email, "...................................................")}</div>
-                <div class="field-row full"><strong>Filiação (Pai/Mãe):</strong> ...................................................................................................................................</div>
+                <div class="field-row full"><strong>Filiação (Pai / Mãe):</strong> ..................................................................................................................................</div>
                 <div class="field-row"><strong>Escolaridade:</strong> ...............................................................</div>
                 <div class="field-row"><strong>Contato de Emergência:</strong> ...............................................</div>
               </div>
@@ -2693,24 +2683,56 @@
             </div>
 
             <div class="sec-title">1. Vida Familiar</div>
-            <div class="block-keep">
-              <div class="q-item"><strong>Estado civil ou de convivência:</strong> ${valOuLinha(p.EstadoCivil, "................................................................................................................")}</div>
-              <div class="q-item"><strong>Tem filhos? Quantos?</strong> ........................................................................................................................................</div>
-              <div class="q-item"><strong>Mora com:</strong> ............................................................................................................................................................</div>
+            <div class="q-item">
+              <strong>Estado civil ou de convivência:</strong> ${valOuLinha(p.EstadoCivil, "")}
+              ${p.EstadoCivil && String(p.EstadoCivil).trim() && String(p.EstadoCivil).trim() !== "-" ? "" : '<div class="q-line"></div>'}
+            </div>
+            <div class="q-item">
+              <strong>Tem filhos? Quantos?</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Mora com:</strong>
+              <div class="q-line"></div>
             </div>
 
             <div class="sec-title">2. Vida Profissional</div>
-            <div class="block-keep">
-              <div class="q-item"><strong>Atividade profissional:</strong> .......................................................................................................................................</div>
-              <div class="q-item"><strong>Você gosta do que faz?</strong> ......................................................................................................................................</div>
-              <div class="q-item"><strong>Você se sente estável em seu trabalho?</strong> ..............................................................................................................</div>
-              <div class="q-item"><strong>Outras atividades:</strong> ...............................................................................................................................................</div>
+            <div class="q-item">
+              <strong>Atividade profissional:</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Você gosta do que faz?</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Você se sente estável em seu trabalho?</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Outras atividades:</strong>
+              <div class="q-line"></div>
+              <div class="q-line"></div>
+            </div>
+          </div>
+
+          <!-- PÁGINA 2/4 (FOLHA 1 VERSO) -->
+          <div class="a4-page">
+            <div class="doc-header">
+              <div>
+                <h1>INSTITUTO XAMÂNICO MISTÉRIO DA JIBÓIA</h1>
+                <div class="sub">Anamnese — Saúde Física, Medicamentos e Substâncias</div>
+              </div>
+              <div class="lado-tag">
+                <div><strong>Página 2/4 (Folha 1 - Verso)</strong></div>
+                <div>${escapeHtml(p.NomeCompleto || "")} • CPF: ${escapeHtml(p.CPF || "")}</div>
+              </div>
             </div>
 
-            <div class="sec-title">3. Saúde e Comportamento</div>
-            <div class="box-preenchido block-keep">
-              <div class="field-row"><strong>Questões de saúde informadas no cadastro digital:</strong> ${valOuLinha(p.Saude, "Nenhuma informada no cadastro")}</div>
-              <div class="field-row"><strong>Histórico de dependência química informado no cadastro:</strong> ${valOuLinha(p.Dependencia, "Nenhum informado no cadastro")}</div>
+            <div class="sec-title">3. Saúde e Comportamento (Parte I)</div>
+            <div class="box-preenchido">
+              <div class="field-row"><strong>Questões de saúde (cadastro digital):</strong> ${valOuLinha(p.Saude, "Nenhuma informada no cadastro")}</div>
+              <div class="field-row"><strong>Histórico de dependência (cadastro digital):</strong> ${valOuLinha(p.Dependencia, "Nenhum informado no cadastro")}</div>
             </div>
 
             <div class="q-item">
@@ -2722,74 +2744,111 @@
               <div class="q-line"></div>
             </div>
             <div class="q-item">
-              <strong>Tem atualmente algum problema de saúde? Qual?</strong> (cérebro, fígado, coração/marcapasso, pulmão, pressão arterial, diabetes, úlceras, etc.)
+              <strong>Tem atualmente algum problema de saúde? Qual?</strong> (cérebro, fígado, coração/marcapasso, pulmão, pressão, diabetes, úlceras, etc.)
+              <div class="q-line"></div>
               <div class="q-line"></div>
             </div>
             <div class="q-item">
-              <strong>Pressão arterial:</strong> ( ) Baixa &nbsp;( ) Alta &nbsp;( ) Normal &nbsp;&nbsp;|&nbsp;&nbsp;
-              <strong>Está grávida?</strong> ( ) Não &nbsp;( ) Sim — Quantos meses: ...........
+              <strong>Pressão arterial:</strong> <span class="opt">( ) Baixa</span><span class="opt">( ) Alta</span><span class="opt">( ) Normal</span> | &nbsp;
+              <strong>Está grávida?</strong> <span class="opt">( ) Não</span><span class="opt">( ) Sim (_____ meses)</span> | &nbsp;
+              <strong>Último Eletrocardiograma:</strong> ____/____/______
             </div>
             <div class="q-item">
               <strong>Está fazendo algum tipo de tratamento? Qual?</strong>
               <div class="q-line"></div>
             </div>
             <div class="q-item">
-              <strong>Se está, que remédios tem tomado (e qual a dose, inclusive nos últimos 3 dias)?</strong>
+              <strong>Se está, que remédios tem tomado (inclusive nos últimos 3 dias e qual a dose)?</strong>
               <div class="q-line"></div>
               <div class="q-line"></div>
             </div>
-            <div class="q-item"><strong>Você bebe? Se sim, com que freqüência?</strong> .........................................................................................................</div>
+            <div class="q-item">
+              <strong>Você bebe? Se sim, com que freqüência?</strong>
+              <div class="q-line"></div>
+            </div>
             <div class="q-item">
               <strong>Você consome ou já consumiu algum tipo de droga? Qual? Com que freqüência?</strong>
+              <div class="q-line"></div>
               <div class="q-line"></div>
             </div>
             <div class="q-item">
               <strong>Você acha que seu uso de bebida ou droga trouxe prejuízos à sua vida? Quais?</strong>
               <div class="q-line"></div>
             </div>
-            <div class="q-item"><strong>Já sentiu dificuldade em controlar este uso de bebida ou droga?</strong> ..................................................................</div>
-            <div class="q-item"><strong>Você já teve a experiência de ver ou ouvir coisas que os outros não podiam ver ou ouvir?</strong> ...................................</div>
-            <div class="q-item"><strong>Você já teve a sensação de estar sendo perseguido ou já se sentiu ameaçado por alguém?</strong> ....................................</div>
-            <div class="q-item"><strong>Você já teve a sensação de não conseguir ordenar os pensamentos em sua cabeça, por horas ou dias?</strong> ....................</div>
-            <div class="q-item"><strong>Você já viveu alguma situação em que seus pensamentos estavam muito acelerados, que você não conseguia acompanhá-los?</strong> .................................................................................................................................................</div>
             <div class="q-item">
-              <strong>Já foi internado em alguma instituição psiquiátrica?</strong> ...............................
-              &nbsp;<strong>Onde?</strong> ....................................................
-              <br><strong>Por que?</strong> ..............................................................................................................................................................
-            </div>
-            <div class="q-item">
-              <strong>Alguém na família possui distúrbios psicológicos, esquizofrenia, problemas do coração ou alcoolismo?</strong>
-              ( ) Não &nbsp;( ) Sim — Grau de parentesco: ........................................................................................
-            </div>
-            <div class="q-item">
-              <strong>Estado emocional hoje:</strong> ( ) Calmo(a) &nbsp;( ) Alegre &nbsp;( ) Ansioso(a) &nbsp;( ) Preocupado(a) &nbsp;( ) Depressivo(a) &nbsp;( ) Irritado(a) &nbsp;( ) Com insônia
-            </div>
-
-            <div class="warn-box">
-              <strong>Contraindicações e Triagem Medicamentosa (Segurança &amp; CONAD nº 01/2010):</strong> É contraindicado o uso da Ayahuasca para pessoas com histórico de transtornos mentais graves (esquizofrenia, surtos psicóticos, personalidades esquizoides/pré-psicóticas, síndrome do pânico), cardiopatias graves (ex.: marcapasso) ou hipertensão não controlada; e para usuários de antidepressivos (ISRS, tricíclicos, duais, IMAOs), estabilizantes de humor (carbonato de lítio), antipsicóticos, anticonvulsivantes ou psicoestimulantes. É proibida a administração a quem esteja sob efeito de álcool ou substâncias psicoativas ilícitas.
-            </div>
-
-            <div class="sec-title">4. Quais destes problemas existem em sua casa?</div>
-            <div class="block-keep">
-              <div class="checkbox-grid">
-                <span>Alcoolismo ( &nbsp; )</span>
-                <span>Consumo de drogas ( &nbsp; )</span>
-                <span>Doenças ( &nbsp; )</span>
-                <span>Brigas constantes ( &nbsp; )</span>
-                <span>Instabilidade econômica ( &nbsp; )</span>
-                <span>Problemas legais ( &nbsp; )</span>
-                <span>Problemas psicológicos ( &nbsp; )</span>
-                <span>Outros ( &nbsp; ) ........................................</span>
-              </div>
+              <strong>Já sentiu dificuldade em controlar este uso de bebida ou droga?</strong>
               <div class="q-line"></div>
             </div>
 
+            <div class="warn-box">
+              <strong>Contraindicações e Triagem Medicamentosa (Segurança &amp; CONAD nº 01/2010):</strong> É contraindicado o uso da Ayahuasca para pessoas com histórico de transtornos mentais graves (esquizofrenia, surtos psicóticos, personalidades esquizoides/pré-psicóticas, síndrome do pânico), cardiopatias graves (ex.: marcapasso) ou hipertensão não controlada; e para usuários de antidepressivos (ISRS, tricíclicos, duais, IMAOs), estabilizantes de humor (carbonato de lítio), antipsicóticos, anticonvulsivantes ou psicoestimulantes. É proibida a administração sob efeito de álcool ou drogas ilícitas.
+            </div>
+          </div>
+
+          <!-- PÁGINA 3/4 (FOLHA 2 FRENTE) -->
+          <div class="a4-page">
+            <div class="doc-header">
+              <div>
+                <h1>INSTITUTO XAMÂNICO MISTÉRIO DA JIBÓIA</h1>
+                <div class="sub">Anamnese — Saúde Psicoemocional, Ambiente Familiar e Espiritualidade</div>
+              </div>
+              <div class="lado-tag">
+                <div><strong>Página 3/4 (Folha 2 - Frente)</strong></div>
+                <div>${escapeHtml(p.NomeCompleto || "")} • CPF: ${escapeHtml(p.CPF || "")}</div>
+              </div>
+            </div>
+
+            <div class="sec-title">3. Saúde e Comportamento (Parte II — Aspectos Psicoemocionais)</div>
+            <div class="q-item">
+              <strong>Você já teve a experiência de ver ou ouvir coisas que os outros não podiam ver ou ouvir?</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Você já teve a sensação de estar sendo perseguido ou já se sentiu ameaçado por alguém?</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Você já teve a sensação de não conseguir ordenar os pensamentos em sua cabeça, por horas ou dias?</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Você já viveu alguma situação em que seus pensamentos estavam muito acelerados, que você não conseguia acompanhá-los?</strong>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Já foi internado em alguma instituição psiquiátrica? Onde? Por que?</strong>
+              <div class="q-line"></div>
+              <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Histórico na família:</strong> <span class="opt">( ) Problemas do coração</span><span class="opt">( ) Esquizofrenia</span><span class="opt">( ) Alcoolismo</span><span class="opt">( ) Distúrbios psicológicos</span> — Parentesco: _____________________
+            </div>
+            <div class="q-item">
+              <strong>Estado emocional atual:</strong> <span class="opt">( ) Calmo(a)</span><span class="opt">( ) Alegre</span><span class="opt">( ) Ansioso(a)</span><span class="opt">( ) Preocupado(a)</span><span class="opt">( ) Depressivo(a)</span><span class="opt">( ) Irritado(a)</span><span class="opt">( ) Insônia</span><span class="opt">( ) Normal</span>
+            </div>
+
+            <div class="sec-title">4. Quais destes problemas existem em sua casa?</div>
+            <div class="checkbox-grid">
+              <span>Alcoolismo ( &nbsp; )</span>
+              <span>Consumo de drogas ( &nbsp; )</span>
+              <span>Doenças ( &nbsp; )</span>
+              <span>Brigas constantes ( &nbsp; )</span>
+              <span>Instabilidade econômica ( &nbsp; )</span>
+              <span>Problemas legais ( &nbsp; )</span>
+              <span>Problemas psicológicos ( &nbsp; )</span>
+              <span>Outros ( &nbsp; )</span>
+            </div>
+            <div class="q-line"></div>
+
             <div class="sec-title">5. Espiritualidade</div>
-            <div class="box-preenchido block-keep">
+            <div class="box-preenchido">
               <div class="field-row"><strong>Já consagrou Ayahuasca / Santo Daime (cadastro digital):</strong> ${valOuLinha(p.Ayahuasca)}</div>
               <div class="field-row"><strong>Intenção informada no cadastro:</strong> ${valOuLinha(p.Intencao)}</div>
             </div>
-            <div class="q-item"><strong>Você atualmente pratica alguma religião? Qual?</strong> ...........................................................................................</div>
+            <div class="q-item">
+              <strong>Você atualmente pratica alguma religião? Qual?</strong>
+              <div class="q-line"></div>
+            </div>
             <div class="q-item">
               <strong>O que busca em sua prática religiosa?</strong>
               <div class="q-line"></div>
@@ -2804,7 +2863,10 @@
               <div class="q-line"></div>
               <div class="q-line"></div>
             </div>
-            <div class="q-item"><strong>Como soube do Santo Daime / Ayahuasca?</strong> .......................................................................................................</div>
+            <div class="q-item">
+              <strong>Como soube do Santo Daime / Ayahuasca?</strong>
+              <div class="q-line"></div>
+            </div>
             <div class="q-item">
               <strong>Acredita que o Santo Daime possa ser útil a você? Em que?</strong>
               <div class="q-line"></div>
@@ -2813,76 +2875,85 @@
               <strong>Trabalho de iniciação:</strong> .............................................................................
               &nbsp;&nbsp;<strong>Data:</strong> ........ / ........ / ............
             </div>
+          </div>
 
-            <div class="sec-title">6. Observações Gerais e Entrevista Prévia (Resolução CONAD nº 01/2010)</div>
-            <div class="block-keep">
-              <div class="q-line"></div>
-              <div class="q-line"></div>
-              <div class="q-line"></div>
-              <div class="q-line"></div>
-              <div class="q-item" style="margin-top:8px;">
-                <strong>Preparo nas últimas 72h:</strong> Sem álcool/drogas ilícitas? ( ) Sim ( ) Não &nbsp;|&nbsp;
-                Última refeição leve há 3h+? ( ) Sim ( ) Não
+          <!-- PÁGINA 4/4 (FOLHA 2 VERSO) -->
+          <div class="a4-page last-page">
+            <div class="doc-header">
+              <div>
+                <h1>INSTITUTO XAMÂNICO MISTÉRIO DA JIBÓIA</h1>
+                <div class="sub">Observações, Entrevista Prévia e Termo de Responsabilidade</div>
               </div>
-              <div class="q-item">
-                <strong>Parecer da Entrevista Prévia (CONAD):</strong>
-                ( ) Apto(a) para participação &nbsp;&nbsp;
-                ( ) Necessita aval médico prévio &nbsp;&nbsp;
-                ( ) Contraindicado / Não apto
-              </div>
-              <div class="entrevistador-box">
-                <span class="linha-ent">Entrevistador (Nome / Assinatura)</span>
+              <div class="lado-tag">
+                <div><strong>Página 4/4 (Folha 2 - Verso)</strong></div>
+                <div>${escapeHtml(p.NomeCompleto || "")} • CPF: ${escapeHtml(p.CPF || "")}</div>
               </div>
             </div>
 
-            <div class="termo-box page-break">
-              <div class="termo-titulo">TERMO DE RESPONSABILIDADE E CIÊNCIA LEGAL</div>
-              <div class="termo-texto">
-                <p>
-                  Eu, <strong>${valOuLinha(p.NomeCompleto)}</strong>, portador(a) do CPF <strong>${valOuLinha(p.CPF, ".........................")}</strong> e RG <strong>${valOuLinha(p.RG, ".....................")}</strong>, abaixo assinado(a), venho de livre e espontânea vontade solicitar o ingresso às sessões espirituais com o Santo Daime / Ayahuasca (decocção ritual de <em>Banisteriopsis caapi</em> e <em>Psychotria viridis</em>), no centro/instituto <strong>Instituto Xamânico Mistério da Jibóia</strong> (ou ........................................................................).
-                </p>
-                <p>
-                  Declaro que participei da reunião e <strong>entrevista prévia obrigatória</strong> (nos termos da <strong>Resolução CONAD nº 01/2010</strong>), onde tomei ciência da natureza estritamente espiritual e religiosa destes trabalhos — os quais <strong>não configuram tratamento médico, medicamentoso ou terapêutico comercial</strong> —, bem como da preparação exigida (abstinência de álcool e drogas ilícitas nas 72h anteriores), dos detalhes do ritual e da condição expressa de permanecer no templo/local até o fechamento dos trabalhos e plena recuperação física/emocional.
-                </p>
-                <p>
-                  Declaro estar ciente da proibição expressa de portar ou usar quaisquer substâncias proscritas pela lei penal brasileira, bebidas alcoólicas, armas brancas ou de fogo, bem como de fumar nas dependências durante o ritual. Declaro também que obedecerei a todas as determinações dos fiscais/cuidadores e do diretor dos trabalhos, que a contribuição solicitada destina-se exclusivamente ao custeio dos insumos e manutenção da casa (sendo vedada qualquer comercialização ou finalidade lucrativa, conforme a Resolução CONAD nº 01/2010), e que não estou suspenso(a) dos trabalhos pelas diretorias de quaisquer centros pertencentes ao Cefluris (Centro Eclético da Fluente Luz Universal Raimundo Irineu Serra) – Organização Daimista Sebastião Mota de Melo ou demais casas/instituições congêneres.
-                </p>
-                <p>
-                  Atesto que todas as informações pessoais, de saúde física, emocional e uso de medicamentos declaradas nesta ficha de anamnese e no cadastro digital são verdadeiras e completas, assumindo responsabilidade civil e pessoal por eventuais omissões. Autorizo, em conformidade com a <strong>Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)</strong>, o tratamento sigiloso destes dados cadastrais e de saúde exclusivamente para triagem, acolhimento, segurança e contato do Instituto.
-                </p>
-              </div>
+            <div class="sec-title">6. Observações Gerais e Entrevista Prévia (Resolução CONAD nº 01/2010)</div>
+            <div class="q-line"></div>
+            <div class="q-line"></div>
+            <div class="q-line"></div>
+            <div class="q-line"></div>
+            <div class="q-item" style="margin-top:6px;">
+              <strong>Preparo nas últimas 72h:</strong> Sem álcool/drogas ilícitas? ( ) Sim ( ) Não &nbsp;|&nbsp;
+              Última refeição leve há 3h+? ( ) Sim ( ) Não
+            </div>
+            <div class="q-item">
+              <strong>Parecer da Entrevista Prévia (CONAD):</strong>
+              ( ) Apto(a) para participação &nbsp;&nbsp;
+              ( ) Necessita aval médico prévio &nbsp;&nbsp;
+              ( ) Contraindicado / Não apto
+            </div>
+            <div class="entrevistador-box">
+              <span class="linha-ent">Entrevistador (Nome / Assinatura)</span>
+            </div>
 
-              <div class="aceites-grid">
-                <div><strong>Termo de Responsabilidade (Digital):</strong> ${escapeHtml(p.TermoResponsabilidade || "Confirmado")}</div>
-                <div><strong>Ciência de Vagas / Fila:</strong> ${escapeHtml(p.CienteVagas || "Confirmado")}</div>
-                <div><strong>Política de Cancelamento:</strong> ${escapeHtml(p.PoliticaCancelamento || "Confirmado")}</div>
-                <div><strong>Declaração Final (Digital):</strong> ${escapeHtml(p.DeclaracaoFinal || "Confirmado")}</div>
-              </div>
+            <div class="termo-titulo">TERMO DE RESPONSABILIDADE E CIÊNCIA LEGAL</div>
+            <div class="termo-texto">
+              <p>
+                Eu, <strong>${valOuLinha(p.NomeCompleto)}</strong>, portador(a) do CPF <strong>${valOuLinha(p.CPF, ".........................")}</strong> e RG <strong>${valOuLinha(p.RG, ".....................")}</strong>, abaixo assinado(a), venho de livre e espontânea vontade solicitar o ingresso às sessões espirituais com o Santo Daime / Ayahuasca (decocção ritual de <em>Banisteriopsis caapi</em> e <em>Psychotria viridis</em>), no centro <strong>Instituto Xamânico Mistério da Jibóia</strong> (ou ........................................................................).
+              </p>
+              <p>
+                Declaro que participei da reunião e <strong>entrevista prévia obrigatória</strong> (nos termos da <strong>Resolução CONAD nº 01/2010</strong>), onde tomei ciência da natureza estritamente espiritual e religiosa destes trabalhos — os quais <strong>não configuram tratamento médico, medicamentoso ou terapêutico comercial</strong> —, bem como da preparação exigida (abstinência de álcool e drogas ilícitas nas 72h anteriores), dos detalhes do ritual e da condição expressa de permanecer na igreja/templo até o fechamento dos trabalhos e plena recuperação física/emocional.
+              </p>
+              <p>
+                Declaro estar ciente da proibição expressa de portar ou usar quaisquer substâncias proscritas pela lei penal brasileira, bebidas alcoólicas, armas brancas ou de fogo, bem como de fumar nas dependências durante o ritual. Declaro também que obedecerei a todas as determinações dos fiscais/cuidadores e do diretor dos trabalhos, que contribuirei para os custos de obtenção do Santo Daime e da manutenção da casa (sendo vedada qualquer comercialização ou finalidade lucrativa, conforme a Resolução CONAD nº 01/2010), e que não estou suspenso(a) dos trabalhos pelas diretorias de quaisquer centros pertencentes ao Cefluris (Centro Eclético da Fluente Luz Universal Raimundo Irineu Serra) – Organização Daimista Sebastião Mota de Melo ou demais casas/instituições congêneres.
+              </p>
+              <p>
+                Atesto que todas as informações pessoais, de saúde física, emocional e uso de medicamentos declaradas nesta ficha de anamnese e no cadastro digital são verdadeiras e completas, assumindo responsabilidade civil e pessoal por eventuais omissões. Autorizo, em conformidade com a <strong>LGPD (Lei nº 13.709/2018)</strong>, o tratamento sigiloso destes dados exclusivamente para triagem, segurança e contato do Instituto.
+              </p>
+            </div>
 
-              <div class="menor-gestante-box">
-                <div><strong>Declaração específica — Gestantes (CONAD Res. nº 01/2010):</strong> ( ) Não se aplica &nbsp;|&nbsp; ( ) Estou ciente de que a participação durante a gestação ocorre por minha exclusiva ciência e responsabilidade direta sobre mim e o nascituro.</div>
-                <div style="margin-top:6px;"><strong>Autorização para Menor de 18 anos (Art. 1.634 do Código Civil / CONAD Res. nº 01/2010):</strong> ( ) Não se aplica (maior de 18 anos) &nbsp;|&nbsp; ( ) Autorizo, na qualidade de pai/mãe/responsável legal, a participação do(a) menor acima identificado(a).</div>
-                <div style="margin-top:6px;">Nome do Responsável Legal: ................................................................... CPF: ............................. Assinatura: ...................................................</div>
-              </div>
+            <div class="aceites-grid">
+              <div><strong>Termo de Responsabilidade (Digital):</strong> ${escapeHtml(p.TermoResponsabilidade || "Confirmado")}</div>
+              <div><strong>Ciência de Vagas / Fila:</strong> ${escapeHtml(p.CienteVagas || "Confirmado")}</div>
+              <div><strong>Política de Cancelamento:</strong> ${escapeHtml(p.PoliticaCancelamento || "Confirmado")}</div>
+              <div><strong>Declaração Final (Digital):</strong> ${escapeHtml(p.DeclaracaoFinal || "Confirmado")}</div>
+            </div>
 
-              <div style="text-align:center;margin:18px 0 8px;font-size:9.8pt;">
-                ........................................................, ......... de .......................................... de 20.........<br>
-                <span style="font-size:8.4pt;color:#6b7280;">(Local e data)</span>
-              </div>
+            <div class="menor-gestante-box">
+              <div><strong>Gestantes (CONAD nº 01/2010):</strong> ( ) Não se aplica &nbsp;|&nbsp; ( ) Estou ciente de que a participação durante a gestação ocorre por minha exclusiva ciência e responsabilidade direta sobre mim e o nascituro.</div>
+              <div style="margin-top:4px;"><strong>Menor de 18 anos (Art. 1.634 CC / CONAD):</strong> ( ) Não se aplica &nbsp;|&nbsp; ( ) Autorizo, como pai/mãe/responsável legal: .............................................................. CPF: ......................... Ass.: ........................................</div>
+            </div>
 
-              <div class="assinaturas">
-                <div class="assinatura-box">
-                  <div class="linha">
-                    <strong>(Assinatura do Participante)</strong><br>
-                    <span>${escapeHtml(p.NomeCompleto || "")}</span><br>
-                    <span style="font-size:8.5pt;color:#4b5563;">CPF: ${escapeHtml(p.CPF || "")}</span>
-                  </div>
+            <div style="text-align:center;margin:10px 0 4px;font-size:9.3pt;">
+              ........................................................, ......... de .......................................... de 20.........<br>
+              <span style="font-size:8pt;color:#6b7280;">(Local e data)</span>
+            </div>
+
+            <div class="assinaturas">
+              <div class="assinatura-box">
+                <div class="linha">
+                  <strong>(Assinatura do Participante)</strong><br>
+                  <span>${escapeHtml(p.NomeCompleto || "")}</span><br>
+                  <span style="font-size:8.2pt;color:#4b5563;">CPF: ${escapeHtml(p.CPF || "")}</span>
                 </div>
-                <div class="assinatura-box">
-                  <div class="linha">
-                    <strong>(Responsável pelo Acolhimento / Direção)</strong><br>
-                    <span>Instituto Xamânico Mistério da Jibóia</span>
-                  </div>
+              </div>
+              <div class="assinatura-box">
+                <div class="linha">
+                  <strong>(Responsável pelo Acolhimento / Direção)</strong><br>
+                  <span>Instituto Xamânico Mistério da Jibóia</span>
                 </div>
               </div>
             </div>
