@@ -2669,7 +2669,8 @@
                 <div class="field-row"><strong>E-mail:</strong> ${valOuLinha(p.Email, "...................................................")}</div>
                 <div class="field-row full"><strong>Filiação (Pai / Mãe):</strong> ..................................................................................................................................</div>
                 <div class="field-row"><strong>Escolaridade:</strong> ...............................................................</div>
-                <div class="field-row"><strong>Contato de Emergência:</strong> ...............................................</div>
+                <div class="field-row"><strong>Convênio Médico / SUS:</strong> ...............................................</div>
+                <div class="field-row full"><strong>Contato de Emergência (Nome / Parentesco / Telefone):</strong> .................................................................................................</div>
               </div>
               <div class="grid-3" style="margin-top:4px;">
                 <div class="field-row"><strong>Rua / Logradouro:</strong> ${valOuLinha(end.rua, "...............................................")}</div>
@@ -2744,21 +2745,28 @@
               <div class="q-line"></div>
             </div>
             <div class="q-item">
-              <strong>Tem atualmente algum problema de saúde? Qual?</strong> (cérebro, fígado, coração/marcapasso, pulmão, pressão, diabetes, úlceras, etc.)
+              <strong>Tem atualmente algum problema de saúde? Qual?</strong> (cérebro, fígado, coração/marcapasso, pulmão, pressão, diabetes, úlceras, rins, etc.)
               <div class="q-line"></div>
               <div class="q-line"></div>
+            </div>
+            <div class="q-item">
+              <strong>Já teve convulsões, epilepsia, desmaios frequentes ou alergias (remédios/alimentos)?</strong>
+              <span class="opt">( ) Não</span><span class="opt">( ) Sim — Qual? ______________________________________</span>
             </div>
             <div class="q-item">
               <strong>Pressão arterial:</strong> <span class="opt">( ) Baixa</span><span class="opt">( ) Alta</span><span class="opt">( ) Normal</span> | &nbsp;
-              <strong>Está grávida?</strong> <span class="opt">( ) Não</span><span class="opt">( ) Sim (_____ meses)</span> | &nbsp;
               <strong>Último Eletrocardiograma:</strong> ____/____/______
             </div>
             <div class="q-item">
-              <strong>Está fazendo algum tipo de tratamento? Qual?</strong>
+              <strong>Está grávida?</strong> <span class="opt">( ) Não</span><span class="opt">( ) Sim (_____ meses)</span> | &nbsp;
+              <strong>Está amamentando?</strong> <span class="opt">( ) Não</span><span class="opt">( ) Sim</span>
+            </div>
+            <div class="q-item">
+              <strong>Está fazendo algum tipo de tratamento (médico, psicológico ou psiquiátrico)? Qual?</strong>
               <div class="q-line"></div>
             </div>
             <div class="q-item">
-              <strong>Se está, que remédios tem tomado (inclusive nos últimos 3 dias e qual a dose)?</strong>
+              <strong>Quais remédios tem tomado nos últimos 15 dias (e qual a dose)?</strong> <em>(Inclusive antidepressivos, ansiolíticos, Tramadol/opioides, para emagrecer ou descongestionantes nasais/antigripais)</em>
               <div class="q-line"></div>
               <div class="q-line"></div>
             </div>
@@ -2781,7 +2789,7 @@
             </div>
 
             <div class="warn-box">
-              <strong>Contraindicações e Triagem Medicamentosa (Segurança &amp; CONAD nº 01/2010):</strong> É contraindicado o uso da Ayahuasca para pessoas com histórico de transtornos mentais graves (esquizofrenia, surtos psicóticos, personalidades esquizoides/pré-psicóticas, síndrome do pânico), cardiopatias graves (ex.: marcapasso) ou hipertensão não controlada; e para usuários de antidepressivos (ISRS, tricíclicos, duais, IMAOs), estabilizantes de humor (carbonato de lítio), antipsicóticos, anticonvulsivantes ou psicoestimulantes. É proibida a administração sob efeito de álcool ou drogas ilícitas.
+              <strong>Contraindicações e Triagem Medicamentosa (Segurança &amp; CONAD nº 01/2010):</strong> É contraindicado o uso da Ayahuasca para pessoas com histórico de transtornos mentais graves (esquizofrenia, surtos psicóticos, transtorno bipolar, personalidades esquizoides/pré-psicóticas, síndrome do pânico), epilepsia/convulsões, cardiopatias graves (ex.: marcapasso) ou hipertensão não controlada; e para usuários de antidepressivos (ISRS, tricíclicos, duais, IMAOs), estabilizantes de humor (lítio), antipsicóticos, analgésicos opioides (ex.: Tramadol), anfetaminas/remédios para emagrecer ou descongestionantes (efedrina/pseudoefedrina). <strong>Nunca interrompa medicação contínua por conta própria sem autorização médica.</strong> Gestantes e lactantes devem redobrar cautela. Proibida a administração sob efeito de álcool ou drogas ilícitas.
             </div>
           </div>
 
@@ -2821,7 +2829,10 @@
               <div class="q-line"></div>
             </div>
             <div class="q-item">
-              <strong>Histórico na família:</strong> <span class="opt">( ) Problemas do coração</span><span class="opt">( ) Esquizofrenia</span><span class="opt">( ) Alcoolismo</span><span class="opt">( ) Distúrbios psicológicos</span> — Parentesco: _____________________
+              <strong>Já teve pensamentos ou tentativas de suicídio ou autolesão?</strong> <span class="opt">( ) Não</span><span class="opt">( ) Sim — Quando/Contexto: ______________________</span>
+            </div>
+            <div class="q-item">
+              <strong>Histórico na família:</strong> <span class="opt">( ) Coração</span><span class="opt">( ) Esquizofrenia</span><span class="opt">( ) Transt. Bipolar</span><span class="opt">( ) Alcoolismo</span><span class="opt">( ) Distúrbios psicológicos / Convulsões</span> — Parentesco: ______________
             </div>
             <div class="q-item">
               <strong>Estado emocional atual:</strong> <span class="opt">( ) Calmo(a)</span><span class="opt">( ) Alegre</span><span class="opt">( ) Ansioso(a)</span><span class="opt">( ) Preocupado(a)</span><span class="opt">( ) Depressivo(a)</span><span class="opt">( ) Irritado(a)</span><span class="opt">( ) Insônia</span><span class="opt">( ) Normal</span>
@@ -2896,8 +2907,12 @@
             <div class="q-line"></div>
             <div class="q-line"></div>
             <div class="q-item" style="margin-top:6px;">
-              <strong>Preparo nas últimas 72h:</strong> Sem álcool/drogas ilícitas? ( ) Sim ( ) Não &nbsp;|&nbsp;
-              Última refeição leve há 3h+? ( ) Sim ( ) Não
+              <strong>Preparo (72h):</strong> Sem álcool/drogas ilícitas? ( ) Sim ( ) Não &nbsp;|&nbsp;
+              Refeição leve 3h+? ( ) Sim ( ) Não &nbsp;|&nbsp;
+              Suspendeu medicação s/ aval médico? ( ) Não ( ) Sim
+            </div>
+            <div class="q-item">
+              <strong>Retorno para casa após o ritual:</strong> ( ) Acompanhante / Carona: ______________________ &nbsp;|&nbsp; ( ) Transporte / App &nbsp;|&nbsp; ( ) Veículo próprio (ciente de só dirigir plenamente recuperado)
             </div>
             <div class="q-item">
               <strong>Parecer da Entrevista Prévia (CONAD):</strong>
@@ -2921,7 +2936,7 @@
                 Declaro estar ciente da proibição expressa de portar ou usar quaisquer substâncias proscritas pela lei penal brasileira, bebidas alcoólicas, armas brancas ou de fogo, bem como de fumar nas dependências durante o ritual. Declaro também que obedecerei a todas as determinações dos fiscais/cuidadores e do diretor dos trabalhos, que contribuirei para os custos de obtenção do Santo Daime e da manutenção da casa (sendo vedada qualquer comercialização ou finalidade lucrativa, conforme a Resolução CONAD nº 01/2010), e que não estou suspenso(a) dos trabalhos pelas diretorias de quaisquer centros pertencentes ao Cefluris (Centro Eclético da Fluente Luz Universal Raimundo Irineu Serra) – Organização Daimista Sebastião Mota de Melo ou demais casas/instituições congêneres.
               </p>
               <p>
-                Atesto que todas as informações pessoais, de saúde física, emocional e uso de medicamentos declaradas nesta ficha de anamnese e no cadastro digital são verdadeiras e completas, assumindo responsabilidade civil e pessoal por eventuais omissões. Autorizo, em conformidade com a <strong>LGPD (Lei nº 13.709/2018)</strong>, o tratamento sigiloso destes dados exclusivamente para triagem, segurança e contato do Instituto.
+                Atesto que todas as informações pessoais, de saúde física, psicoemocional e uso de medicamentos (inclusive nos últimos 15 dias) declaradas nesta ficha e no cadastro digital são verdadeiras e completas, declarando que <strong>não interrompi medicação de uso contínuo por conta própria sem orientação médica</strong>. Autorizo expressamente a direção e equipe de apoio a acionar atendimento médico de urgência (SAMU / remoção hospitalar) e contatar meu responsável de emergência em caso de necessidade clínica durante ou após o ritual, comprometendo-me a não conduzir veículos caso não esteja em plenas condições físicas e cognitivas. Autorizo, nos termos da <strong>LGPD (Lei nº 13.709/2018)</strong>, o tratamento sigiloso destes dados para triagem e segurança do Instituto.
               </p>
             </div>
 
