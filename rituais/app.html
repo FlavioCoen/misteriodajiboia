@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129c"></script>
+  <script src="config.js?v=20261129d"></script>
 
   <style>
     :root {
@@ -815,7 +815,17 @@
       <section id="tab-cadastros" class="hidden">
         <div class="toolbar">
           <div class="toolbar-row">
-            <input id="buscaCadastros" class="input" type="search" placeholder="🔍 Buscar cadastrado por nome, CPF ou e-mail..." />
+            <div>
+              <select id="selectEventoCadastroRapido">
+                <option value="Evento1">Evento 1</option>
+                <option value="Evento2">Evento 2</option>
+                <option value="Evento3">Evento 3</option>
+                <option value="Evento4">Evento 4</option>
+              </select>
+            </div>
+            <div>
+              <input id="buscaCadastros" class="input" type="search" placeholder="🔍 Buscar cadastrado por nome, CPF ou e-mail..." />
+            </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" onclick="exportarCadastrosExcel()">
@@ -908,7 +918,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.6</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.7</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -997,7 +1007,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.6";
+    const APP_VERSION = "2026.11.29.7";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1480,6 +1490,7 @@
 
         STATE.inscritos = STATE.inscritosPorEvento[STATE.eventoSelecionado] || [];
         renderizarInscritos();
+        if (STATE.cadastros.length > 0) renderizarCadastros();
       } catch (err) {
         if (!modoSilencioso) mostrarToast("Erro ao atualizar: " + err.message);
       } finally {
@@ -1488,7 +1499,11 @@
     }
 
     function atualizarNomesSelectEventos() {
-      const selects = [document.getElementById("selectEvento"), document.getElementById("editEventoId")];
+      const selects = [
+        document.getElementById("selectEvento"),
+        document.getElementById("editEventoId"),
+        document.getElementById("selectEventoCadastroRapido")
+      ].filter(Boolean);
       selects.forEach(sel => {
         Array.from(sel.options).forEach(opt => {
           const cfg = STATE.eventosConfig[opt.value];
@@ -2011,12 +2026,19 @@
       }
 
       const apiConectada = !!getAdminApiUrl();
+      const selRapido = document.getElementById("selectEventoCadastroRapido");
+      const eventoAlvo = selRapido ? selRapido.value : "Evento1";
+      const listaEventoAlvo = STATE.inscritosPorEvento[eventoAlvo] || [];
 
       container.innerHTML = filtrados.map(({ p, idx }) => {
         const telLimpo = (p.Telefone || "").toString().replace(/\D/g, "");
         const waHref = (telLimpo.length === 10 || telLimpo.length === 11)
           ? `https://wa.me/55${telLimpo}`
           : "";
+        const cpfLimpo = String(p.CPF || "").replace(/\D/g, "");
+        const inscExistente = cpfLimpo.length === 11
+          ? listaEventoAlvo.find(item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo)
+          : null;
 
         return `
           <div class="person-card">
@@ -2025,13 +2047,29 @@
                 <div class="person-name">${escapeHtml(p.NomeCompleto || "Sem nome")}</div>
                 <div style="font-size:0.78rem;color:var(--muted);">Cadastro: ${escapeHtml(formatarDataBr(p.DataCadastro))}</div>
               </div>
-              <span class="badge">${escapeHtml(p.Ayahuasca || "Não inf.")}</span>
+              <div class="badges">
+                <span class="badge">${escapeHtml(p.Ayahuasca || "Não inf.")}</span>
+                ${inscExistente ? `
+                  <span class="badge ${(inscExistente.Status || "").toLowerCase().includes("espera") ? "espera" : "avisado"}">
+                    ${escapeHtml(eventoAlvo)}: ${escapeHtml(inscExistente.Status || "Confirmado")}
+                  </span>
+                ` : ""}
+              </div>
             </div>
             <div class="person-meta">
               <span><i class="fas fa-id-card"></i> CPF: ${escapeHtml(p.CPF || "-")} | RG: ${escapeHtml(p.RG || "-")}</span>
               <span><i class="fas fa-phone"></i> ${escapeHtml(p.Telefone || "-")}</span>
             </div>
             <div class="card-actions">
+              ${inscExistente ? `
+                <button class="btn btn-outline btn-sm" disabled>
+                  <i class="fas fa-check"></i> Já no ${escapeHtml(eventoAlvo)}
+                </button>
+              ` : `
+                <button class="btn btn-wa btn-sm" id="btnCadAuto_${idx}" onclick="cadastrarAutomaticoNoEvento(${idx})">
+                  <i class="fas fa-user-plus"></i> Inserir em ${escapeHtml(eventoAlvo)}
+                </button>
+              `}
               <button class="btn btn-outline btn-sm" onclick="verFichaCadastro(${idx})">
                 <i class="fas fa-eye"></i> Ficha
               </button>
@@ -2047,6 +2085,111 @@
           </div>
         `;
       }).join("");
+    }
+
+    async function cadastrarAutomaticoNoEvento(idx) {
+      const p = STATE.cadastros[idx];
+      if (!p) return;
+
+      const selRapido = document.getElementById("selectEventoCadastroRapido");
+      const eventoId = selRapido ? selRapido.value : "Evento1";
+      const cfg = (STATE.eventosConfig && STATE.eventosConfig[eventoId]) || EVENTOS_PADRAO[eventoId] || {};
+      const cpfFormatado = String(p.CPF || "").trim();
+      const cpfLimpo = cpfFormatado.replace(/\D/g, "");
+
+      if (cpfLimpo.length !== 11) {
+        alert("Este cadastro não possui um CPF válido com 11 dígitos.");
+        return;
+      }
+
+      const jaNaLista = (STATE.inscritosPorEvento[eventoId] || []).find(
+        item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo
+      );
+      if (jaNaLista) {
+        alert(`${p.NomeCompleto} já está inscrito(a) em ${eventoId} (Status: ${jaNaLista.Status || "Confirmado"}).`);
+        return;
+      }
+
+      if (!confirm(`Cadastrar "${p.NomeCompleto}" automaticamente em ${eventoId} (${cfg.titulo || eventoId}) seguindo os critérios de vagas do evento?`)) {
+        return;
+      }
+
+      const btn = document.getElementById(`btnCadAuto_${idx}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Inserindo...';
+      }
+
+      try {
+        const verifRemota = await verificarInscricaoEventoPorCpf(eventoId, cpfLimpo);
+        if (verifRemota.jaInscrito) {
+          alert(`${p.NomeCompleto} já está inscrito(a) em ${eventoId} (Status: ${verifRemota.status}).`);
+          await atualizarTudo(true);
+          return;
+        }
+
+        const ayaVal = String(p.Ayahuasca || "").trim().toLowerCase();
+        const jaConsagrei = (!ayaVal || ayaVal === "não" || ayaVal === "nao") ? "Não" : "Sim";
+        const primeiraVez = jaConsagrei === "Sim" ? "Não" : "Sim";
+
+        const params = new URLSearchParams();
+        params.append("acao", "evento");
+        params.append("evento", eventoId);
+        params.append("sheetName", eventoId);
+        params.append("NomeCompleto", p.NomeCompleto || "");
+        params.append("CPF", cpfFormatado);
+        params.append("RG", p.RG || "");
+        params.append("Telefone", p.Telefone || "");
+        params.append("Status", "Confirmado");
+        params.append("CienteListaEspera", "Sim");
+        params.append("JaConsagrei", jaConsagrei);
+        params.append("PrimeiraVez", primeiraVez);
+
+        let ehEspera = false;
+        try {
+          const resp = await fetch(APP_CONFIG.SCRIPT_CADASTRO_EVENTO_URL, { method: "POST", body: params });
+          const txt = await resp.text();
+          ehEspera = !!(txt && /espera/i.test(txt));
+        } catch (errPost) {
+          await new Promise(r => setTimeout(r, 700));
+          const checkPos = await verificarInscricaoEventoPorCpf(eventoId, cpfLimpo);
+          if (!checkPos.jaInscrito) throw errPost;
+          ehEspera = /espera/i.test(checkPos.status || "");
+        }
+
+        await atualizarTudo(true);
+
+        const inserido = (STATE.inscritosPorEvento[eventoId] || []).find(
+          item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo
+        );
+        const statusReal = (inserido && inserido.Status) || (ehEspera ? "Lista de Espera" : "Confirmado");
+        const entrouEspera = /espera/i.test(statusReal);
+
+        if (entrouEspera && getAdminApiUrl() && inserido) {
+          if (confirm(`${p.NomeCompleto} foi inserido(a) em ${eventoId} como "${statusReal}" (limite de 8 vagas atingido).\n\nDeseja já aprovar como EXCEÇÃO (+8) / Confirmado agora?`)) {
+            await chamarAdminPost({
+              acao: "atualizarStatus",
+              sheet: eventoId,
+              row: inserido._row || "",
+              cpf: inserido.CPF || "",
+              nome: inserido.NomeCompleto || "",
+              novoStatus: "Confirmado"
+            });
+            await setExcecao(eventoId, inserido, true);
+            await atualizarTudo(true);
+            mostrarToast(`${p.NomeCompleto} confirmado(a) como Exceção (+8) em ${eventoId}!`);
+            return;
+          }
+        }
+
+        mostrarToast(`${p.NomeCompleto} inserido(a) em ${eventoId} (${statusReal})!`);
+      } catch (err) {
+        alert("Erro ao cadastrar automaticamente: " + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fas fa-user-plus"></i> Inserir em ${escapeHtml(eventoId)}`;
+        }
+      }
     }
 
     function verFichaCadastro(idx) {
@@ -2181,6 +2324,7 @@
 
     document.getElementById("buscaInscritos").addEventListener("input", renderizarInscritos);
     document.getElementById("buscaCadastros").addEventListener("input", renderizarCadastros);
+    document.getElementById("selectEventoCadastroRapido").addEventListener("change", renderizarCadastros);
 
     document.getElementById("filtrosInscritos").addEventListener("click", (e) => {
       const btn = e.target.closest(".chip");
