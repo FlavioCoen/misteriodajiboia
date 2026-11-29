@@ -117,18 +117,7 @@ function inicializarPaginaEvento(eventoNome) {
   });
 
   async function verificarJaInscritoNoEvento(cpfLimpo) {
-    const apiUrl = getAdminApiUrl();
-    if (!apiUrl || !cpfLimpo || cpfLimpo.length !== 11) return { jaInscrito: false };
-    try {
-      const resp = await fetch(
-        `${apiUrl}?acao=verificarInscricaoEvento&sheet=${encodeURIComponent(eventoNome)}&cpf=${encodeURIComponent(cpfLimpo)}`
-      );
-      const json = await resp.json();
-      if (json && json.ok && json.jaInscrito) {
-        return { jaInscrito: true, status: json.status || "Confirmado" };
-      }
-    } catch (_) {}
-    return { jaInscrito: false };
+    return verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo);
   }
 
   function mostrarAvisoJaInscrito(el, statusAtual) {

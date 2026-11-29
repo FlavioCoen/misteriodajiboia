@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cadastro - Instituto Xamânico Mistério da Jibóia</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="config.js?v=20261129a"></script>
+  <script src="config.js?v=20261129d"></script>
   <style>
     :root {
       --primary: #2E8B57;
@@ -450,32 +450,27 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           paramsEv.append("JaConsagrei", jaConsagrei);
           paramsEv.append("PrimeiraVez", primeiraVez);
 
-          try {
-            const respEv = await fetch(scriptURL, { method: "POST", body: paramsEv });
-            const txtEv = await respEv.text();
-            ehListaEspera = !!(txtEv && /espera/i.test(txtEv));
-            statusEventoFinal = ehListaEspera ? "Lista de Espera" : "Confirmado";
-            statusEventoMsg = txtEv;
-          } catch (errEv) {
-            let verificado = false;
-            const apiUrl = getAdminApiUrl();
-            if (apiUrl) {
-              try {
-                await new Promise(r => setTimeout(r, 600));
-                const rCheck = await fetch(
-                  `${apiUrl}?acao=verificarInscricaoEvento&sheet=${encodeURIComponent(eventoNome)}&cpf=${encodeURIComponent(cpfLimpo)}`
-                );
-                const jCheck = await rCheck.json();
-                if (jCheck && jCheck.ok && jCheck.jaInscrito) {
-                  verificado = true;
-                  statusEventoFinal = jCheck.status || "Confirmado";
-                  ehListaEspera = /espera/i.test(statusEventoFinal);
-                }
-              } catch (_) {}
-            }
-            if (!verificado) {
-              erroEvento = true;
-              statusEventoMsg = errEv.message;
+          const jaNoEvento = await verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo);
+          if (jaNoEvento.jaInscrito) {
+            statusEventoFinal = jaNoEvento.status || "Confirmado";
+            ehListaEspera = /espera/i.test(statusEventoFinal);
+          } else {
+            try {
+              const respEv = await fetch(scriptURL, { method: "POST", body: paramsEv });
+              const txtEv = await respEv.text();
+              ehListaEspera = !!(txtEv && /espera/i.test(txtEv));
+              statusEventoFinal = ehListaEspera ? "Lista de Espera" : "Confirmado";
+              statusEventoMsg = txtEv;
+            } catch (errEv) {
+              await new Promise(r => setTimeout(r, 600));
+              const jCheck = await verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo);
+              if (jCheck.jaInscrito) {
+                statusEventoFinal = jCheck.status || "Confirmado";
+                ehListaEspera = /espera/i.test(statusEventoFinal);
+              } else {
+                erroEvento = true;
+                statusEventoMsg = errEv.message;
+              }
             }
           }
         }

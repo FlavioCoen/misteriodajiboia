@@ -6,7 +6,11 @@ const APP_CONFIG = {
 
   // URL "/exec" do apps-script-admin.gs autenticado
   ADMIN_API_URL:
-    "https://script.google.com/macros/s/AKfycbwAOj75yH7SiQ8crn9c3Bp5AkKqJ5iMC8Ht1hmUQwn7tYxwA9cW6q8Sq7MC0OtNZp7t/exec"
+    "https://script.google.com/macros/s/AKfycbwAOj75yH7SiQ8crn9c3Bp5AkKqJ5iMC8Ht1hmUQwn7tYxwA9cW6q8Sq7MC0OtNZp7t/exec",
+
+  // Endpoint de leitura por aba de evento (usado para checagem de duplicidade por evento)
+  EVENTO_LIST_URL:
+    "https://script.google.com/macros/s/AKfycbz4tBs36YSU_pi4uebjIGJbLz5BqPHvKLtsg1Pua5EeQ5HdXEG-vRFLCDx59bMWtzRy/exec"
 };
 
 // Valores padrão dos eventos (usados como fallback ou antes de personalizar no App Admin)
@@ -192,4 +196,50 @@ async function carregarEventosMesclados() {
     } catch (_) {}
   }
   return base;
+}
+
+async function verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo) {
+  const cpfAlvo = String(cpfLimpo || "").replace(/\D/g, "");
+  if (!eventoNome || cpfAlvo.length !== 11) return { jaInscrito: false };
+
+  const apiUrl = getAdminApiUrl();
+  if (apiUrl) {
+    try {
+      const sep = apiUrl.includes("?") ? "&" : "?";
+      const resp = await fetch(
+        `${apiUrl}${sep}acao=verificarInscricaoEvento&sheet=${encodeURIComponent(eventoNome)}&cpf=${encodeURIComponent(cpfAlvo)}&t=${Date.now()}`
+      );
+      const json = await resp.json();
+      if (json && json.ok) {
+        return json.jaInscrito
+          ? { jaInscrito: true, status: json.status || "Confirmado" }
+          : { jaInscrito: false };
+      }
+    } catch (_) {}
+  }
+
+  const listUrl = APP_CONFIG.EVENTO_LIST_URL;
+  if (listUrl) {
+    try {
+      const sep = listUrl.includes("?") ? "&" : "?";
+      const resp = await fetch(
+        `${listUrl}${sep}sheet=${encodeURIComponent(eventoNome)}&t=${Date.now()}`
+      );
+      const lista = await resp.json();
+      if (Array.isArray(lista)) {
+        const encontrado = lista.find(item => {
+          const itemCpf = String(item.CPF || item.cpf || "").replace(/\D/g, "");
+          return itemCpf === cpfAlvo;
+        });
+        if (encontrado) {
+          return {
+            jaInscrito: true,
+            status: encontrado.Status || encontrado.status || "Confirmado"
+          };
+        }
+      }
+    } catch (_) {}
+  }
+
+  return { jaInscrito: false };
 }
