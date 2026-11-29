@@ -243,3 +243,25 @@ async function verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo) {
 
   return { jaInscrito: false };
 }
+
+/**
+ * Valida matematicamente um CPF brasileiro (algoritmo Modulo 11 dos dígitos verificadores).
+ */
+function validarCpfMatematico(valor) {
+  const cpf = String(valor || "").replace(/\D/g, "");
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) {
+    return false;
+  }
+  for (const pos of [9, 10]) {
+    let soma = 0;
+    for (let i = 0; i < pos; i++) {
+      soma += parseInt(cpf.charAt(i), 10) * (pos + 1 - i);
+    }
+    const resto = (soma * 10) % 11;
+    const digitoEsperado = resto === 10 ? 0 : resto;
+    if (digitoEsperado !== parseInt(cpf.charAt(pos), 10)) {
+      return false;
+    }
+  }
+  return true;
+}

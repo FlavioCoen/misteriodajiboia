@@ -107,6 +107,14 @@ function inicializarPaginaEvento(eventoNome) {
 
   cpfLogin.addEventListener("input", (e) => {
     e.target.value = formatarCpfInput(e.target.value);
+    const digits = e.target.value.replace(/\D/g, "");
+    if (digits.length === 11 && !validarCpfMatematico(digits)) {
+      msgErro.textContent = "❌ CPF inválido. Verifique os números digitados.";
+      msgErro.className = "mensagem erro";
+      msgErro.classList.remove("hidden");
+    } else {
+      msgErro.classList.add("hidden");
+    }
   });
 
   cpfLogin.addEventListener("keypress", (e) => {
@@ -141,6 +149,14 @@ function inicializarPaginaEvento(eventoNome) {
 
     if (!cpf || cpf.length !== 11) {
       msgErro.textContent = "Digite um CPF válido com 11 dígitos.";
+      msgErro.className = "mensagem erro";
+      msgErro.classList.remove("hidden");
+      cpfLogin.focus();
+      return;
+    }
+
+    if (!validarCpfMatematico(cpf)) {
+      msgErro.textContent = "❌ CPF inválido. Verifique os números digitados.";
       msgErro.className = "mensagem erro";
       msgErro.classList.remove("hidden");
       cpfLogin.focus();
