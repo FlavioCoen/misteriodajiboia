@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cadastro - Instituto Xamânico Mistério da Jibóia</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="config.js?v=20261127c"></script>
+  <script src="config.js?v=20261129a"></script>
   <style>
     :root {
       --primary: #2E8B57;
@@ -329,10 +329,25 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
     }
 
     if (eventoNome) {
-      atualizarResumoEvento(eventoConfigAtual);
-      carregarEventosMesclados().then(mapa => {
-        if (mapa && mapa[eventoNome]) atualizarResumoEvento(mapa[eventoNome]);
-      });
+      document.getElementById("stepTitulo").textContent = "1º Acesso — Cadastro + Inscrição";
+      document.getElementById("stepDesc").innerHTML =
+        "Preencha sua ficha abaixo. Ao enviar, <strong>seu cadastro e sua inscrição no evento serão confirmados juntos</strong>!";
+      document.getElementById("resumoEventoBox").classList.remove("hidden");
+      document.getElementById("resumoEventoNome").textContent = "Carregando informações do evento...";
+      document.getElementById("resumoEventoDetalhes").textContent = "";
+      document.getElementById("btnEnviarTexto").textContent = "Finalizar Cadastro e Confirmar Vaga";
+
+      carregarEventosMesclados()
+        .then(mapa => {
+          if (mapa && mapa[eventoNome]) {
+            atualizarResumoEvento(mapa[eventoNome]);
+          } else if (eventoConfigAtual) {
+            atualizarResumoEvento(eventoConfigAtual);
+          }
+        })
+        .catch(() => {
+          if (eventoConfigAtual) atualizarResumoEvento(eventoConfigAtual);
+        });
     }
 
     document.getElementById("cpf").addEventListener("input", (e) => {

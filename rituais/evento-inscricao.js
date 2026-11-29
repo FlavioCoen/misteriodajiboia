@@ -66,10 +66,44 @@ function inicializarPaginaEvento(eventoNome) {
     if (eventoIndisponivelBox) eventoIndisponivelBox.classList.toggle("hidden", ativo);
   }
 
-  aplicarDadosEvento(configAtual);
-  carregarEventosMesclados().then(mapa => {
-    if (mapa && mapa[eventoNome]) aplicarDadosEvento(mapa[eventoNome]);
-  });
+  function mostrarPaginaPronta() {
+    const carregando = document.getElementById("carregandoEvento");
+    const loginDiv = document.getElementById("login");
+    if (carregando) carregando.classList.add("hidden");
+    if (loginDiv) loginDiv.classList.remove("hidden");
+  }
+
+  function processarEntradaInicial() {
+    const params = new URLSearchParams(window.location.search);
+    const cpfUrl = (params.get("cpf") || "").replace(/\D/g, "");
+    const auto = params.get("auto") === "1";
+
+    if (cpfUrl.length === 11 && cpfLogin) {
+      cpfLogin.value = formatarCpfInput(cpfUrl);
+      if (configAtual.ativo !== false) {
+        buscarCadastroPorCpf(auto, 1);
+      }
+      return;
+    }
+
+    if (cpfLogin && configAtual.ativo !== false) cpfLogin.focus();
+  }
+
+  carregarEventosMesclados()
+    .then(mapa => {
+      if (mapa && mapa[eventoNome]) {
+        aplicarDadosEvento(mapa[eventoNome]);
+      } else {
+        aplicarDadosEvento(configAtual);
+      }
+    })
+    .catch(() => {
+      aplicarDadosEvento(configAtual);
+    })
+    .finally(() => {
+      mostrarPaginaPronta();
+      processarEntradaInicial();
+    });
 
   cpfLogin.addEventListener("input", (e) => {
     e.target.value = formatarCpfInput(e.target.value);
@@ -287,21 +321,5 @@ function inicializarPaginaEvento(eventoNome) {
     mensagem.classList.add("hidden");
     msgErro.classList.add("hidden");
     cpfLogin.focus();
-  });
-
-  window.addEventListener("load", () => {
-    const params = new URLSearchParams(window.location.search);
-    const cpfUrl = (params.get("cpf") || "").replace(/\D/g, "");
-    const auto = params.get("auto") === "1";
-
-    if (cpfUrl.length === 11 && cpfLogin) {
-      cpfLogin.value = formatarCpfInput(cpfUrl);
-      if (configAtual.ativo !== false) {
-        buscarCadastroPorCpf(auto, 1);
-      }
-      return;
-    }
-
-    if (cpfLogin && configAtual.ativo !== false) cpfLogin.focus();
   });
 }

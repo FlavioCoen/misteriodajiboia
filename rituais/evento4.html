@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inscrição Evento 4 - Instituto Xamânico Mistério da Jibóia</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="evento-form.css?v=20261127c">
-  <script src="config.js?v=20261127c"></script>
-  <script src="evento-inscricao.js?v=20261127e"></script>
+  <link rel="stylesheet" href="evento-form.css?v=20261129a">
+  <script src="config.js?v=20261129a"></script>
+  <script src="evento-inscricao.js?v=20261129a"></script>
 </head>
 <body>
   <div class="container">
@@ -17,9 +17,13 @@
     </div>
 
     <div class="form-card">
-      <div id="login">
+      <div id="carregandoEvento" class="loading-evento">
+        <i class="fas fa-spinner fa-spin"></i> Carregando informações do encontro...
+      </div>
+
+      <div id="login" class="hidden">
         <div id="infoEvento">
-          <h2 class="section-title"><i class="fas fa-heart"></i> <span id="eventoTitulo">Estudo</span></h2>
+          <h2 class="section-title"><i class="fas fa-heart"></i> <span id="eventoTitulo"></span></h2>
 
           <div class="info-section">
             <p id="eventoDescricaoTopo"></p>

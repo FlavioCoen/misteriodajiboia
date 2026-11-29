@@ -171,13 +171,19 @@ async function carregarEventosMesclados() {
   }
 
   try {
-    const resp = await fetch(`${apiUrl}?acao=getEventosConfig`);
+    const sep = apiUrl.includes("?") ? "&" : "?";
+    const resp = await fetch(`${apiUrl}${sep}acao=getEventosConfig&t=${Date.now()}`);
     const json = await resp.json();
     if (json && json.ok && json.config) {
+      salvarEventosConfigLocal(json.config);
       return mesclarMapaEventos(base, json.config);
     }
   } catch (err) {
-    console.warn("Usando configuração padrão de eventos:", err.message);
+    console.warn("Erro ao buscar eventos remotos, usando fallback:", err.message);
+    try {
+      const localRaw = localStorage.getItem(LS_EVENTOS_LOCAL);
+      if (localRaw) return mesclarMapaEventos(base, JSON.parse(localRaw));
+    } catch (_) {}
   }
   return base;
 }

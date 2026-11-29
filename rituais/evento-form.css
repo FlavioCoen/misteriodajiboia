@@ -138,7 +138,7 @@ body {
 }
 .sucesso { background: rgba(39, 174, 96, 0.1); color: var(--success); border: 2px solid var(--success); }
 .erro { background: rgba(231, 76, 60, 0.1); color: var(--error); border: 2px solid var(--error); }
-.hidden { display: none; }
+.hidden { display: none !important; }
 .divider { height: 2px; background: linear-gradient(90deg, transparent, var(--primary), transparent); margin: 28px 0; border: none; }
 
 .login-info {
@@ -199,6 +199,18 @@ body {
   color: var(--text-light);
   text-align: center;
   margin-top: 8px;
+}
+
+.loading-evento {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--primary);
+  font-size: 1.08rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 @media (max-width: 640px) {
