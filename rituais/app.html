@@ -666,7 +666,9 @@
 
           <div class="chips" id="filtrosInscritos">
             <button class="chip active" data-filtro="todos">Todos</button>
-            <button class="chip" data-filtro="nao_avisado">Falta avisar WA</button>
+            <button class="chip" data-filtro="nao_avisado">Falta Inscrição</button>
+            <button class="chip" data-filtro="nao_lembrado">Falta Lembrar</button>
+            <button class="chip" data-filtro="nao_confirmado">Falta Confirmar</button>
             <button class="chip" data-filtro="confirmado">Confirmados</button>
             <button class="chip" data-filtro="espera">Fila de espera</button>
             <button class="chip" data-filtro="primeira">1ª Consagração</button>
@@ -895,7 +897,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.2</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.3</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -984,7 +986,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.2";
+    const APP_VERSION = "2026.11.29.3";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1181,14 +1183,19 @@
       return `${eventoId}::${cpf || nome}`;
     }
 
-    function isAvisado(eventoId, pessoa) {
-      const map = getAvisadosMap();
-      return !!map[chavePessoa(eventoId, pessoa)];
+    function chaveAvisado(eventoId, pessoa, tipo = "inscricao") {
+      const base = chavePessoa(eventoId, pessoa);
+      return tipo === "inscricao" ? base : `${base}::${tipo}`;
     }
 
-    function setAvisado(eventoId, pessoa, flag) {
+    function isAvisado(eventoId, pessoa, tipo = "inscricao") {
       const map = getAvisadosMap();
-      const k = chavePessoa(eventoId, pessoa);
+      return !!map[chaveAvisado(eventoId, pessoa, tipo)];
+    }
+
+    function setAvisado(eventoId, pessoa, flag, tipo = "inscricao") {
+      const map = getAvisadosMap();
+      const k = chaveAvisado(eventoId, pessoa, tipo);
       if (flag) map[k] = Date.now();
       else delete map[k];
       localStorage.setItem(LS_AVISADOS, JSON.stringify(map));
@@ -1327,22 +1334,22 @@
         mostrarToast("Telefone inválido para WhatsApp.");
         return;
       }
+      setAvisado(eventoId, pessoa, true, tipo);
       if (tipo === "inscricao") {
-        setAvisado(eventoId, pessoa, true);
         STATE.alertasPendentes = STATE.alertasPendentes.filter(
           a => !(a.eventoId === eventoId && chavePessoa(eventoId, a.pessoa) === chavePessoa(eventoId, pessoa))
         );
         renderizarAlertas();
-        renderizarInscritos();
       }
+      renderizarInscritos();
       window.open(link, "_blank");
     }
 
-    function toggleAvisadoManual(idx) {
+    function toggleAvisadoManual(idx, tipo = "inscricao") {
       const pessoa = STATE.inscritos[idx];
       if (!pessoa) return;
-      const atual = isAvisado(STATE.eventoSelecionado, pessoa);
-      setAvisado(STATE.eventoSelecionado, pessoa, !atual);
+      const atual = isAvisado(STATE.eventoSelecionado, pessoa, tipo);
+      setAvisado(STATE.eventoSelecionado, pessoa, !atual, tipo);
       renderizarInscritos();
     }
 
@@ -1504,9 +1511,13 @@
         .filter(({ p }) => {
           const st = (p.Status || "").toLowerCase();
           const jaConsagrou = (p.JaConsagrei || "").toLowerCase();
-          const avisado = isAvisado(STATE.eventoSelecionado, p);
+          const avisadoInsc = isAvisado(STATE.eventoSelecionado, p, "inscricao");
+          const avisadoLemb = isAvisado(STATE.eventoSelecionado, p, "lembrar");
+          const avisadoConf = isAvisado(STATE.eventoSelecionado, p, "confirmar");
 
-          if (filtro === "nao_avisado" && avisado) return false;
+          if (filtro === "nao_avisado" && avisadoInsc) return false;
+          if (filtro === "nao_lembrado" && avisadoLemb) return false;
+          if (filtro === "nao_confirmado" && avisadoConf) return false;
           if (filtro === "confirmado" && st.includes("espera")) return false;
           if (filtro === "espera" && !st.includes("espera")) return false;
           if (filtro === "primeira" && jaConsagrou !== "não" && jaConsagrou !== "nao") return false;
@@ -1529,7 +1540,9 @@
       container.innerHTML = filtrada.map(({ p, idx }) => {
         const st = p.Status || "Confirmado";
         const isEspera = st.toLowerCase().includes("espera");
-        const avisado = isAvisado(STATE.eventoSelecionado, p);
+        const avisado = isAvisado(STATE.eventoSelecionado, p, "inscricao");
+        const avisadoLemb = isAvisado(STATE.eventoSelecionado, p, "lembrar");
+        const avisadoConf = isAvisado(STATE.eventoSelecionado, p, "confirmar");
         const isPrimeira = (p.JaConsagrei || "").toLowerCase().startsWith("n");
         const isNovo = STATE.alertasPendentes.some(
           a => a.eventoId === STATE.eventoSelecionado &&
@@ -1546,8 +1559,14 @@
               <div class="badges">
                 ${isNovo ? `<span class="badge novo">NOVO</span>` : ""}
                 <span class="badge ${isEspera ? "espera" : ""}">${escapeHtml(st)}</span>
-                <span class="badge ${avisado ? "avisado" : "pendente"}">
-                  ${avisado ? "WA Avisado ✓" : "Falta WA"}
+                <span class="badge ${avisado ? "avisado" : "pendente"}" style="cursor:pointer;" title="Toque para marcar/desmarcar Inscrição" onclick="toggleAvisadoManual(${idx}, 'inscricao')">
+                  ${avisado ? "WA Inscrição ✓" : "Falta Inscrição"}
+                </span>
+                <span class="badge ${avisadoLemb ? "avisado" : "pendente"}" style="cursor:pointer;" title="Toque para marcar/desmarcar Lembrar" onclick="toggleAvisadoManual(${idx}, 'lembrar')">
+                  ${avisadoLemb ? "WA Lembrar ✓" : "Falta Lembrar"}
+                </span>
+                <span class="badge ${avisadoConf ? "avisado" : "pendente"}" style="cursor:pointer;" title="Toque para marcar/desmarcar Confirmar" onclick="toggleAvisadoManual(${idx}, 'confirmar')">
+                  ${avisadoConf ? "WA Confirmar ✓" : "Falta Confirmar"}
                 </span>
               </div>
             </div>
