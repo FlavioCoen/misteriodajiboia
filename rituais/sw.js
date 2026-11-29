@@ -11,13 +11,12 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  if (url.origin === self.location.origin && event.request.method === "GET") {
-    event.respondWith(
-      fetch(new Request(event.request, { cache: "no-store" }))
-        .catch(() => fetch(event.request))
-    );
-    return;
-  }
-  event.respondWith(fetch(event.request));
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(new Request(event.request, { cache: "no-store" }))
+      .catch(() => fetch(event.request))
+  );
 });

@@ -897,7 +897,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.3</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.4</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -986,7 +986,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.3";
+    const APP_VERSION = "2026.11.29.4";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1609,26 +1609,59 @@
     // Ações de escrita via apps-script-admin.gs (com modo teste local para edição de eventos)
     async function chamarAdminPost(payload) {
       const apiUrl = getAdminApiUrl();
+      if (payload.acao === "salvarEventosConfig") {
+        salvarEventosConfigLocal(payload.config);
+      }
+
       if (!apiUrl) {
         if (payload.acao === "salvarEventosConfig") {
-          salvarEventosConfigLocal(payload.config);
           return { ok: true, localMode: true };
         }
         throw new Error("Para excluir ou promover na planilha, conecte a URL do apps-script-admin.gs na aba Config.");
       }
 
-      const fd = new FormData();
-      fd.append("user", STATE.user);
-      fd.append("pass", STATE.pass);
+      const params = new URLSearchParams();
+      params.append("user", STATE.user);
+      params.append("pass", STATE.pass);
       Object.keys(payload).forEach(k => {
         const val = typeof payload[k] === "object" ? JSON.stringify(payload[k]) : payload[k];
-        fd.append(k, val);
+        params.append(k, val);
       });
 
-      const resp = await fetch(apiUrl, { method: "POST", body: fd });
-      const json = await resp.json();
-      if (!json.ok) throw new Error(json.error || "Erro na operação.");
-      return json;
+      try {
+        const resp = await fetch(apiUrl, { method: "POST", body: params });
+        const txt = await resp.text();
+        let json;
+        try {
+          json = JSON.parse(txt);
+        } catch (_) {
+          throw new Error("Resposta inválida do servidor.");
+        }
+        if (!json.ok) throw new Error(json.error || "Erro na operação.");
+        return json;
+      } catch (err) {
+        // O Apps Script retorna 302 após executar doPost; alguns navegadores/SW falham ao ler o retorno mesmo após salvar
+        if (payload.acao === "salvarEventosConfig") {
+          try {
+            const sep = apiUrl.includes("?") ? "&" : "?";
+            const verif = await fetch(`${apiUrl}${sep}acao=getEventosConfig&t=${Date.now()}`);
+            const vJson = await verif.json();
+            if (vJson && vJson.ok && vJson.config) {
+              const enviado = payload.config || {};
+              const salvo = vJson.config || {};
+              const bate = ["Evento1", "Evento2", "Evento3", "Evento4"].every(id => {
+                if (!enviado[id] || !salvo[id]) return true;
+                return String(enviado[id].titulo || "") === String(salvo[id].titulo || "") &&
+                       String(enviado[id].valor || "") === String(salvo[id].valor || "") &&
+                       String(enviado[id].data || "") === String(salvo[id].data || "") &&
+                       Boolean(enviado[id].ativo) === Boolean(salvo[id].ativo);
+              });
+              if (bate) return { ok: true, verifiedViaGet: true };
+            }
+          } catch (_) {}
+        }
+        throw err;
+      }
     }
 
     async function excluirInscrito(idx) {
