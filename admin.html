@@ -3,261 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel de Cadastros</title>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <title>App Gestão - Mistério da Jibóia - Mistério da Jibóia</title>
+  <link rel="icon" type="image/svg+xml" href="rituais/icon.svg" />
+  <meta http-equiv="refresh" content="0; url=rituais/app.html" />
+  <script>
+    (function () {
+      var destino = "rituais/app.html" + (window.location.search || "") + (window.location.hash || "");
+      window.location.replace(destino);
+    })();
+  </script>
   <style>
-    :root {
-      --cor-primaria: #4a6cf7;
-      --cor-fundo: #f5f7fb;
-      --cor-texto: #333;
-      --borda: #e0e0e0;
-      --fonte: "Inter", "Segoe UI", Arial, sans-serif;
-    }
-
     body {
-      margin: 0;
-      font-family: var(--fonte);
-      background: var(--cor-fundo);
-      color: var(--cor-texto);
-    }
-
-    h1 {
-      text-align: center;
-      color: var(--cor-primaria);
-      margin-top: 20px;
-      font-size: 1.8rem;
-    }
-
-    /* ======== LOGIN ======== */
-    #login {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #F8F9FA;
+      color: #2C3E50;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
-      background: linear-gradient(135deg, #4a6cf7, #6b8bff);
-      color: white;
-    }
-
-    #login input {
-      padding: 12px 15px;
-      border-radius: 8px;
-      border: none;
-      outline: none;
-      margin-top: 10px;
-      width: 250px;
-      font-size: 1rem;
-    }
-
-    #login button {
-      margin-top: 15px;
-      padding: 12px 18px;
-      border: none;
-      border-radius: 8px;
-      background: white;
-      color: #4a6cf7;
-      font-weight: bold;
-      cursor: pointer;
-      transition: 0.3s;
-    }
-
-    #login button:hover {
-      background: #e0e0e0;
-    }
-
-    /* ======== TABELA ======== */
-    #tabelaContainer {
-      max-width: 95%;
-      margin: 20px auto 50px auto;
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-      overflow-x: auto;
+      min-height: 100vh;
+      margin: 0;
       padding: 20px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.95rem;
-    }
-
-    th, td {
-      padding: 12px 10px;
-      border-bottom: 1px solid var(--borda);
-      text-align: left;
-    }
-
-    th {
-      background: #f2f4f8;
-      font-weight: 600;
-      color: #555;
-    }
-
-    tr:hover {
-      background: #f9fbff;
-    }
-
-    @media (max-width: 768px) {
-      table { font-size: 0.85rem; }
-      h1 { font-size: 1.4rem; }
-    }
-
-    @media (max-width: 480px) {
-      th, td { padding: 8px 6px; }
-    }
-
-    /* ======== LOADING ======== */
-    #loading {
       text-align: center;
-      color: #666;
-      margin-top: 30px;
-      font-size: 1.1rem;
     }
-
-    /* ======== TOPO ======== */
-    #acoes {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 15px;
+    .box {
+      background: #fff;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      max-width: 420px;
+      width: 100%;
     }
-
-    #busca {
-      padding: 10px;
-      width: 230px;
+    a {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 12px 20px;
+      background: #2E8B57;
+      color: #fff;
+      text-decoration: none;
       border-radius: 8px;
-      border: 1px solid #ccc;
-      font-size: 0.95rem;
-    }
-
-    .botao {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      background: var(--cor-primaria);
-      color: white;
-      cursor: pointer;
-      font-weight: 500;
-      transition: 0.3s;
-    }
-
-    .botao:hover {
-      background: #3959d1;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-
-  <!-- ======== LOGIN ======== -->
-  <div id="login">
-    <h2>🔒 Acesso Restrito</h2>
-    <input type="password" id="senha" placeholder="Digite a senha de acesso" />
-    <button onclick="verificarSenha()">Entrar</button>
-    <p id="erro" style="color: #ffd6d6; display:none;">Senha incorreta. Tente novamente.</p>
+  <div class="box">
+    <p>Redirecionando para o novo sistema...</p>
+    <a id="fallbackLink" href="rituais/app.html">Continuar agora</a>
   </div>
-
-  <!-- ======== CONTEÚDO ======== -->
-  <div id="conteudo" style="display:none;">
-    <h1>Lista de Cadastros</h1>
-    <div id="tabelaContainer">
-      <div id="acoes">
-        <input type="text" id="busca" placeholder="🔍 Buscar por nome ou CPF..." onkeyup="filtrarTabela()" />
-        <div>
-          <button class="botao" onclick="exportarExcel()">📊 Excel</button>
-          <button class="botao" onclick="exportarPDF()">📄 PDF</button>
-        </div>
-      </div>
-      <div id="loading">Carregando dados...</div>
-      <table id="tabelaDados" style="display:none;">
-        <thead id="cabecalho"></thead>
-        <tbody id="corpo"></tbody>
-      </table>
-    </div>
-  </div>
-
   <script>
-    const senhaCorreta = "123456789";
-    const url = "https://opensheet.elk.sh/1KbxCvGFkf1dgyrxx-BHkutNN8ANztGKDiCJ0GhrwCK4/Página1";
-    let dadosGlobais = [];
-
-    function verificarSenha() {
-      const senha = document.getElementById("senha").value.trim();
-      if (senha === senhaCorreta) {
-        document.getElementById("login").style.display = "none";
-        document.getElementById("conteudo").style.display = "block";
-        carregarDados();
-      } else {
-        const erro = document.getElementById("erro");
-        erro.style.display = "block";
-        setTimeout(() => erro.style.display = "none", 2500);
-      }
-    }
-
-    async function carregarDados() {
-      try {
-        const resposta = await fetch(url);
-        const dados = await resposta.json();
-        dadosGlobais = dados.sort((a, b) => {
-          const nomeA = (a.NomeCompleto || a.Nome || "").toLowerCase();
-          const nomeB = (b.NomeCompleto || b.Nome || "").toLowerCase();
-          return nomeA.localeCompare(nomeB);
-        });
-
-        const colunas = Object.keys(dados[0]);
-        const thead = document.getElementById("cabecalho");
-        thead.innerHTML = "<tr>" + colunas.map(c => `<th>${c}</th>`).join("") + "</tr>";
-
-        preencherTabela(dadosGlobais);
-
-        document.getElementById("loading").style.display = "none";
-        document.getElementById("tabelaDados").style.display = "table";
-      } catch (erro) {
-        console.error("Erro ao carregar dados:", erro);
-        document.getElementById("loading").innerText = "Erro ao carregar dados da planilha.";
-      }
-    }
-
-    function preencherTabela(dados) {
-      const colunas = Object.keys(dados[0]);
-      const tbody = document.getElementById("corpo");
-      tbody.innerHTML = dados.map(linha =>
-        "<tr>" + colunas.map(c => `<td>${linha[c] ?? ""}</td>`).join("") + "</tr>"
-      ).join("");
-    }
-
-    function filtrarTabela() {
-      const termo = document.getElementById("busca").value.toLowerCase();
-      const filtrados = dadosGlobais.filter(linha =>
-        Object.values(linha).some(valor =>
-          (valor || "").toString().toLowerCase().includes(termo)
-        )
-      );
-      preencherTabela(filtrados);
-    }
-
-    function exportarExcel() {
-      const ws = XLSX.utils.json_to_sheet(dadosGlobais);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Cadastros");
-      XLSX.writeFile(wb, "cadastros.xlsx");
-    }
-
-    function exportarPDF() {
-      const elemento = document.getElementById("tabelaContainer");
-      const opcoes = {
-        margin: 0.3,
-        filename: "cadastros.pdf",
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: "in", format: "a4", orientation: "landscape" }
-      };
-      html2pdf().set(opcoes).from(elemento).save();
-    }
+    document.getElementById("fallbackLink").href =
+      "rituais/app.html" + (window.location.search || "") + (window.location.hash || "");
   </script>
 </body>
 </html>
-
