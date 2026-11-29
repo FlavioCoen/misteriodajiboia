@@ -162,18 +162,18 @@
         </div>
 
         <div class="form-group">
-          <label for="rg" class="form-label">RG</label>
-          <input type="text" id="rg" name="rg" class="form-input" placeholder="Número do RG">
+          <label for="rg" class="form-label required">RG</label>
+          <input type="text" id="rg" name="rg" class="form-input" placeholder="Número do RG" required>
         </div>
 
         <div class="form-group">
-          <label for="localNascimento" class="form-label">Local de Nascimento (Cidade e Estado)</label>
-          <input type="text" id="localNascimento" name="localNascimento" class="form-input" placeholder="Cidade - Estado">
+          <label for="localNascimento" class="form-label required">Local de Nascimento (Cidade e Estado)</label>
+          <input type="text" id="localNascimento" name="localNascimento" class="form-input" placeholder="Cidade - Estado" required>
         </div>
 
         <div class="form-group">
-          <label for="dataNascimento" class="form-label">Data de Nascimento</label>
-          <input type="date" id="dataNascimento" name="dataNascimento" class="form-input">
+          <label for="dataNascimento" class="form-label required">Data de Nascimento</label>
+          <input type="date" id="dataNascimento" name="dataNascimento" class="form-input" required>
         </div>
 
         <div class="form-group">
@@ -184,7 +184,7 @@
         <div class="form-group">
           <label for="endCep" class="form-label required">CEP (preenche o endereço automaticamente)</label>
           <div class="addr-row-cep">
-            <input type="text" id="endCep" class="form-input" maxlength="9" placeholder="00000-000" inputmode="numeric">
+            <input type="text" id="endCep" class="form-input" maxlength="9" placeholder="00000-000" inputmode="numeric" required>
             <button type="button" id="btnBuscarCep" class="btn-cep">
               <i class="fas fa-search"></i> Buscar CEP
             </button>
@@ -202,8 +202,8 @@
             <input type="text" id="endNumero" class="form-input" placeholder="Ex: 745" required>
           </div>
           <div class="form-group">
-            <label for="endComplemento" class="form-label">Complemento</label>
-            <input type="text" id="endComplemento" class="form-input" placeholder="Apto, bloco, casa...">
+            <label for="endComplemento" class="form-label required">Complemento</label>
+            <input type="text" id="endComplemento" class="form-input" placeholder="Apto, bloco, casa ou 'Sem complemento'" required>
           </div>
           <div class="form-group">
             <label for="endBairro" class="form-label required">Bairro</label>
@@ -235,27 +235,27 @@
         </div>
 
         <div class="form-group">
-          <label for="intencao" class="form-label">2 - Fale um pouco da sua intenção ao vir à cerimônia:</label>
-          <textarea id="intencao" name="intencao" class="form-input" placeholder="Compartilhe sua intenção e expectativas..."></textarea>
+          <label for="intencao" class="form-label required">2 - Fale um pouco da sua intenção ao vir à cerimônia:</label>
+          <textarea id="intencao" name="intencao" class="form-input" placeholder="Compartilhe sua intenção e expectativas..." required></textarea>
         </div>
 
         <div class="form-group">
-          <label for="estadoCivil" class="form-label">3 - Estado civil ou convivência:</label>
-          <input type="text" id="estadoCivil" name="estadoCivil" class="form-input" placeholder="Solteiro, casado, união estável...">
+          <label for="estadoCivil" class="form-label required">3 - Estado civil ou convivência:</label>
+          <input type="text" id="estadoCivil" name="estadoCivil" class="form-input" placeholder="Solteiro, casado, união estável..." required>
         </div>
 
         <div class="form-group">
-          <label for="saude" class="form-label">4 - Alguma questão de saúde a deixar registrado para nós?</label>
-          <textarea id="saude" name="saude" class="form-input" placeholder="Informações relevantes sobre sua saúde..."></textarea>
+          <label for="saude" class="form-label required">4 - Alguma questão de saúde a deixar registrado para nós?</label>
+          <textarea id="saude" name="saude" class="form-input" placeholder="Informações relevantes sobre sua saúde (ou digite 'Nenhuma')..." required></textarea>
         </div>
 
         <div class="form-group">
-          <label for="dependencia" class="form-label">5 - Você é ou já foi dependente de alguma substância química?</label>
-          <textarea id="dependencia" name="dependencia" class="form-input" placeholder="Se sim, compartilhe informações relevantes..."></textarea>
+          <label for="dependencia" class="form-label required">5 - Você é ou já foi dependente de alguma substância química?</label>
+          <textarea id="dependencia" name="dependencia" class="form-input" placeholder="Se sim, compartilhe informações relevantes (ou digite 'Não')..." required></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">6 - A cerimônia tem vagas limitadas...</label>
+          <label class="form-label required">6 - A cerimônia tem vagas limitadas...</label>
           <div class="checkbox-text">A cerimônia tem vagas limitadas, a ordem dos participantes é feita por ordem de inscrição.
 Fico ciente que se não entrei, estou na lista de espera.</div>
           <div class="checkbox-line">
@@ -265,7 +265,7 @@ Fico ciente que se não entrei, estou na lista de espera.</div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">7 - Termo de Responsabilidade</label>
+          <label class="form-label required">7 - Termo de Responsabilidade</label>
           <div class="checkbox-text">Venho de livre e espontânea vontade solicitar o ingresso à sessão com Ayahuasca no Instituto Xamânico Mistério da Jibóia.
 Declaro que estou ciente da natureza desses trabalhos, da preparação exigida, dos detalhes do ritual e da condição expressa de permanecer no local até o fechamento dos trabalhos. Também estou ciente da proibição de portar ou usar quaisquer substâncias proscritas pela lei penal brasileira, bebidas alcoólicas, armas brancas ou de fogo.
 Comprometo-me a obedecer a todas as determinações do dirigente dos trabalhos. Referente ao meu histórico de saúde, atesto que:
@@ -286,7 +286,7 @@ Comprometo-me a obedecer a todas as determinações do dirigente dos trabalhos. 
         </div>
 
         <div class="form-group">
-          <label class="form-label">8 - Autorização de uso dos meus dados</label>
+          <label class="form-label required">8 - Autorização de uso dos meus dados</label>
           <div class="checkbox-text">Estou ciente e autorizo o uso dos meus dados para que o Instituto entre em contato comigo sobre as cerimônias e atividades oferecidas.
 Meus dados serão tratados com sigilo e usados apenas para fins relacionados. Lembro que posso solicitar a exclusão da lista a qualquer momento.</div>
           <div class="checkbox-line">
@@ -296,7 +296,7 @@ Meus dados serão tratados com sigilo e usados apenas para fins relacionados. Le
         </div>
 
         <div class="form-group">
-          <label class="form-label">9 - Termo de Cancelamento e Política de Devolução</label>
+          <label class="form-label required">9 - Termo de Cancelamento e Política de Devolução</label>
           <div class="checkbox-text">Ao confirmar sua inscrição na cerimônia, o participante declara estar ciente e de acordo com a política de cancelamento e devolução descrita abaixo:
 Após a confirmação da inscrição e realização do pagamento, não haverá devolução de valores sob nenhuma circunstância, inclusive em casos de desistência ou impossibilidade de comparecimento.
 No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito para uma próxima cerimônia, desde que:
@@ -313,7 +313,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         </div>
 
         <div class="form-group">
-          <label class="form-label">Declaração Final</label>
+          <label class="form-label required">Declaração Final</label>
           <div class="checkbox-text">Ao enviar este formulário, declaro que as informações fornecidas são verdadeiras e completas, que foram preenchidas por mim, e que fui informado(a) sobre os aspectos legais e de saúde envolvidos na cerimônia. Entendo que o Instituto segue práticas seguras e não se responsabiliza por quaisquer complicações que possam surgir devido a condições de saúde não declaradas ou desconhecidas.</div>
           <div class="checkbox-line">
             <input type="checkbox" id="declaracaoFinal" name="declaracaoFinal" required>
