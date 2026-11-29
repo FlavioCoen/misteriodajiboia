@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cadastro - Instituto Xamânico Mistério da Jibóia</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="config.js?v=20261129e"></script>
+  <script src="config.js?v=20261129g"></script>
   <style>
     :root {
       --primary: #2E8B57;
@@ -216,7 +216,7 @@
           </div>
           <div class="form-group">
             <label for="endEstado" class="form-label required">Estado (UF)</label>
-            <input type="text" id="endEstado" class="form-input" maxlength="2" placeholder="SP" style="text-transform:uppercase;" required>
+            <input type="text" id="endEstado" class="form-input" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="SP" style="text-transform:uppercase;" required>
           </div>
         </div>
 
@@ -358,23 +358,34 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
     }
 
     function formatarValor(valor) {
-      const txt = (valor || "").toString().trim();
-      if (!txt) return "R$ 60,00";
-      return /^r\$/i.test(txt) ? txt : `R$ ${txt}`;
+      return formatarValorReais(valor, "A definir");
     }
 
     function atualizarResumoEvento(cfg) {
       if (!cfg) return;
       eventoConfigAtual = cfg;
       const valorFmt = formatarValor(cfg.valor);
-      document.getElementById("stepTitulo").textContent = `1º Acesso — Cadastro + Inscrição (${cfg.titulo})`;
-      document.getElementById("stepDesc").innerHTML =
-        "Preencha sua ficha abaixo. Ao enviar, <strong>seu cadastro e sua inscrição no evento serão confirmados juntos</strong>!";
-      document.getElementById("resumoEventoBox").classList.remove("hidden");
+      const eventoAtivo = cfg.ativo !== false;
+      const resumoBox = document.getElementById("resumoEventoBox");
+      resumoBox.classList.remove("hidden");
       document.getElementById("resumoEventoNome").textContent = cfg.titulo;
-      document.getElementById("resumoEventoDetalhes").innerHTML =
-        `Data: <strong>${escapeHtml(cfg.data || "A definir")}</strong> • Contribuição: <strong>${escapeHtml(valorFmt)}</strong> • Pix: <strong>${escapeHtml(cfg.pix || "")}</strong>`;
-      document.getElementById("btnEnviarTexto").textContent = "Finalizar Cadastro e Confirmar Vaga";
+
+      if (!eventoAtivo) {
+        document.getElementById("stepTitulo").textContent = `Cadastro Geral (${cfg.titulo} — Fechado)`;
+        document.getElementById("stepDesc").innerHTML =
+          "Este evento está <strong>fechado no momento</strong>. Ao enviar, apenas seu <strong>cadastro geral</strong> será salvo (sem inscrição automática no evento).";
+        document.getElementById("resumoEventoDetalhes").innerHTML =
+          `<strong style="color:#b91c1c;">⚠️ Inscrições encerradas ou indisponíveis para este ritual.</strong>`;
+        document.getElementById("btnEnviarTexto").textContent = "Salvar Apenas Cadastro Geral";
+      } else {
+        document.getElementById("stepTitulo").textContent = `1º Acesso — Cadastro + Inscrição (${cfg.titulo})`;
+        document.getElementById("stepDesc").innerHTML =
+          "Preencha sua ficha abaixo. Ao enviar, <strong>seu cadastro e sua inscrição no evento serão confirmados juntos</strong>!";
+        document.getElementById("resumoEventoDetalhes").innerHTML =
+          `Data: <strong>${escapeHtml(cfg.data || "A definir")}</strong> • Contribuição: <strong>${escapeHtml(valorFmt)}</strong>` +
+          (cfg.pix ? ` • Pix: <strong>${escapeHtml(cfg.pix)}</strong>` : "");
+        document.getElementById("btnEnviarTexto").textContent = "Finalizar Cadastro e Confirmar Vaga";
+      }
     }
 
     if (eventoNome) {
@@ -448,10 +459,12 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           statusEl.style.color = "#E74C3C";
           return;
         }
-        if (dados.logradouro) document.getElementById("endRua").value = dados.logradouro;
-        if (dados.bairro) document.getElementById("endBairro").value = dados.bairro;
+        document.getElementById("endRua").value = dados.logradouro || "";
+        document.getElementById("endBairro").value = dados.bairro || "";
         if (dados.localidade) document.getElementById("endCidade").value = dados.localidade;
         if (dados.uf) document.getElementById("endEstado").value = dados.uf;
+        document.getElementById("endCep").setCustomValidity("");
+        document.getElementById("endEstado").setCustomValidity("");
         montarEnderecoCompleto();
         statusEl.textContent = "Endereço preenchido! Informe agora o número e complemento.";
         statusEl.style.color = "#27AE60";
@@ -470,10 +483,19 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
 
     document.getElementById("endCep").addEventListener("input", (e) => {
       e.target.value = formatarCepInput(e.target.value);
+      const cepDigits = e.target.value.replace(/\D/g, "");
+      e.target.setCustomValidity(cepDigits.length === 8 ? "" : "Digite um CEP válido com 8 dígitos.");
       montarEnderecoCompleto();
-      if (e.target.value.replace(/\D/g, "").length === 8) {
+      if (cepDigits.length === 8) {
         buscarEnderecoPorCep();
       }
+    });
+
+    document.getElementById("endEstado").addEventListener("input", (e) => {
+      const uf = e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+      e.target.value = uf;
+      e.target.setCustomValidity(/^[A-Z]{2}$/.test(uf) ? "" : "Digite a sigla UF com 2 letras (ex.: SP).");
+      montarEnderecoCompleto();
     });
 
     document.getElementById("btnBuscarCep").addEventListener("click", buscarEnderecoPorCep);
@@ -498,8 +520,45 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
       }
     });
 
+    function sincronizarValidacaoCamposFormatados() {
+      const cpfEl = document.getElementById("cpf");
+      const cpfDigits = cpfEl.value.replace(/\D/g, "");
+      if (cpfDigits.length === 11 && !validarCpfMatematico(cpfDigits)) {
+        cpfEl.setCustomValidity("CPF inválido. Verifique os números digitados.");
+      } else {
+        cpfEl.setCustomValidity("");
+      }
+
+      const telEl = document.getElementById("telefone");
+      telEl.value = formatarTelefoneInput(telEl.value);
+      const telDigits = telEl.value.replace(/\D/g, "");
+      telEl.setCustomValidity(
+        telDigits.length === 10 || telDigits.length === 11
+          ? ""
+          : "Digite um WhatsApp válido com DDD (10 ou 11 dígitos)."
+      );
+
+      const cepEl = document.getElementById("endCep");
+      cepEl.value = formatarCepInput(cepEl.value);
+      const cepDigits = cepEl.value.replace(/\D/g, "");
+      cepEl.setCustomValidity(cepDigits.length === 8 ? "" : "Digite um CEP válido com 8 dígitos.");
+
+      const ufEl = document.getElementById("endEstado");
+      const uf = ufEl.value.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+      ufEl.value = uf;
+      ufEl.setCustomValidity(/^[A-Z]{2}$/.test(uf) ? "" : "Digite a sigla UF com 2 letras (ex.: SP).");
+    }
+
+    document.getElementById("btnEnviarCadastro").addEventListener("click", sincronizarValidacaoCamposFormatados);
+
     document.getElementById("telefone").addEventListener("input", (e) => {
       e.target.value = formatarTelefoneInput(e.target.value);
+      const telDigits = e.target.value.replace(/\D/g, "");
+      e.target.setCustomValidity(
+        telDigits.length === 10 || telDigits.length === 11
+          ? ""
+          : "Digite um WhatsApp válido com DDD (10 ou 11 dígitos)."
+      );
     });
 
     document.getElementById("formCadastro").addEventListener("submit", async (e) => {
@@ -525,6 +584,34 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         return;
       }
 
+      const telInput = document.getElementById("telefone");
+      const telDigits = telInput.value.replace(/\D/g, "");
+      if (telDigits.length !== 10 && telDigits.length !== 11) {
+        mensagemDiv.textContent = "⚠️ Digite um WhatsApp válido com DDD (10 ou 11 dígitos).";
+        mensagemDiv.className = "erro";
+        telInput.focus();
+        return;
+      }
+
+      const cepInput = document.getElementById("endCep");
+      if (cepInput.value.replace(/\D/g, "").length !== 8) {
+        mensagemDiv.textContent = "⚠️ Digite um CEP válido com 8 dígitos.";
+        mensagemDiv.className = "erro";
+        cepInput.focus();
+        return;
+      }
+
+      const ufInput = document.getElementById("endEstado");
+      const ufVal = ufInput.value.trim().toUpperCase();
+      ufInput.value = ufVal;
+      if (!/^[A-Z]{2}$/.test(ufVal)) {
+        mensagemDiv.textContent = "⚠️ Digite a sigla UF com 2 letras (ex.: SP).";
+        mensagemDiv.className = "erro";
+        ufInput.focus();
+        return;
+      }
+      montarEnderecoCompleto();
+
       mensagemDiv.textContent = "Verificando cadastro...";
       mensagemDiv.className = "carregando";
 
@@ -536,14 +623,18 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
 
       try {
         const check = await fetch(`${scriptURL}?cpf=${encodeURIComponent(cpfParaPlanilha)}`);
+        if (!check.ok) {
+          throw new Error(`Erro HTTP ${check.status} ao verificar cadastro.`);
+        }
         const duplicado = await check.text();
 
         if (duplicado.includes("DUPLICADO")) {
-          const destino = eventoNome ? `${eventoNome.toLowerCase()}.html?cpf=${encodeURIComponent(cpfFormatado)}&auto=1` : "evento.html";
+          const evAberto = eventoNome && (!eventoConfigAtual || eventoConfigAtual.ativo !== false);
+          const destino = evAberto ? `${eventoNome.toLowerCase()}.html?cpf=${encodeURIComponent(cpfFormatado)}&auto=1` : "evento.html";
           mensagemDiv.innerHTML = `
             <div>⚠️ Já existe um cadastro com este CPF!</div>
             <button type="button" id="btnJaCadastradoIr" class="btn btn-success" style="margin-top:12px;">
-              <i class="fas fa-check-circle"></i> ${eventoNome ? "Confirmar minha vaga no evento agora →" : "Escolher evento →"}
+              <i class="fas fa-check-circle"></i> ${evAberto ? "Confirmar minha vaga no evento agora →" : "Escolher evento aberto →"}
             </button>
           `;
           mensagemDiv.className = "erro";
@@ -561,28 +652,37 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
         const paramsCad = new URLSearchParams();
         formData.forEach((v, k) => paramsCad.append(k, String(v)));
 
+        let erroCadServidor = false;
         try {
           const resposta = await fetch(scriptURL, { method: "POST", body: paramsCad });
           const resultado = await resposta.text();
-          if (!resposta.ok) {
-            throw new Error(resultado || "Erro na requisição");
+          const parsedCad = interpretarRespostaPost(resposta, resultado);
+          if (!parsedCad.ok) {
+            erroCadServidor = true;
+            throw new Error(parsedCad.error || "Erro na requisição");
           }
         } catch (errCad) {
-          await new Promise(r => setTimeout(r, 600));
-          const verifCad = await fetch(`${scriptURL}?cpf=${encodeURIComponent(cpfParaPlanilha)}`);
-          const verifTxt = await verifCad.text();
-          if (!verifTxt.includes("DUPLICADO")) {
+          if (!erroCadServidor) {
+            await new Promise(r => setTimeout(r, 600));
+            const verifCad = await fetch(`${scriptURL}?cpf=${encodeURIComponent(cpfParaPlanilha)}`);
+            const verifTxt = verifCad.ok ? await verifCad.text() : "";
+            if (!verifTxt.includes("DUPLICADO")) {
+              throw errCad;
+            }
+          } else {
             throw errCad;
           }
         }
 
-        // Se veio de um evento, já grava a inscrição automaticamente na sequência!
+        // Se veio de um evento aberto, já grava a inscrição automaticamente na sequência!
+        const eventoAlvoAtivo = Boolean(eventoNome && (!eventoConfigAtual || eventoConfigAtual.ativo !== false));
+        const eventoSolicitadoFechado = Boolean(eventoNome && eventoConfigAtual && eventoConfigAtual.ativo === false);
         let statusEventoMsg = "";
         let statusEventoFinal = "Confirmado";
         let ehListaEspera = false;
         let erroEvento = false;
 
-        if (eventoNome) {
+        if (eventoAlvoAtivo) {
           mensagemDiv.textContent = "Cadastro salvo! Confirmando sua vaga no evento...";
           mensagemDiv.className = "carregando";
 
@@ -609,18 +709,29 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
             statusEventoFinal = jaNoEvento.status || "Confirmado";
             ehListaEspera = /espera/i.test(statusEventoFinal);
           } else {
+            let erroEvServidor = false;
             try {
               const respEv = await fetch(scriptURL, { method: "POST", body: paramsEv });
               const txtEv = await respEv.text();
-              ehListaEspera = !!(txtEv && /espera/i.test(txtEv));
+              const parsedEv = interpretarRespostaPost(respEv, txtEv);
+              if (!parsedEv.ok) {
+                erroEvServidor = true;
+                throw new Error(parsedEv.error || "Erro ao registrar inscrição.");
+              }
+              ehListaEspera = !!(parsedEv.text && /espera/i.test(parsedEv.text));
               statusEventoFinal = ehListaEspera ? "Lista de Espera" : "Confirmado";
-              statusEventoMsg = txtEv;
+              statusEventoMsg = parsedEv.text || "";
             } catch (errEv) {
-              await new Promise(r => setTimeout(r, 600));
-              const jCheck = await verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo);
-              if (jCheck.jaInscrito) {
-                statusEventoFinal = jCheck.status || "Confirmado";
-                ehListaEspera = /espera/i.test(statusEventoFinal);
+              if (!erroEvServidor) {
+                await new Promise(r => setTimeout(r, 600));
+                const jCheck = await verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo);
+                if (jCheck.jaInscrito) {
+                  statusEventoFinal = jCheck.status || "Confirmado";
+                  ehListaEspera = /espera/i.test(statusEventoFinal);
+                } else {
+                  erroEvento = true;
+                  statusEventoMsg = errEv.message;
+                }
               } else {
                 erroEvento = true;
                 statusEventoMsg = errEv.message;
@@ -646,13 +757,25 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           finalTitulo.textContent = "✅ Cadastro realizado com sucesso!";
           finalTexto.textContent = "Agora você já pode escolher um evento para confirmar sua vaga.";
           btnVoltar.onclick = () => { window.location.href = "evento.html"; };
+        } else if (eventoSolicitadoFechado) {
+          painel.style.background = "#FEF3C7";
+          painel.style.borderColor = "#F59E0B";
+          painel.style.color = "#78350F";
+          finalTitulo.style.color = "#92400E";
+          finalTitulo.textContent = "✅ Cadastro geral salvo! (Evento fechado)";
+          finalTexto.textContent =
+            `Seu cadastro geral foi salvo com sucesso, porém "${eventoConfigAtual.titulo || eventoNome}" está fechado no momento e não recebeu inscrição automática.\n\n` +
+            "Clique abaixo para ver os eventos que estão abertos:";
+          btnVoltar.textContent = "Ver Eventos Abertos →";
+          btnVoltar.onclick = () => { window.location.href = "evento.html"; };
         } else if (erroEvento) {
           painel.style.background = "#FEF3C7";
           painel.style.borderColor = "#F59E0B";
           painel.style.color = "#78350F";
           finalTitulo.style.color = "#92400E";
           finalTitulo.textContent = "⚠️ Cadastro salvo! Falta finalizar a vaga";
-          finalTexto.textContent = "Seu cadastro foi salvo, mas houve oscilação na internet ao registrar a vaga. Clique abaixo para concluir com 1 clique:";
+          finalTexto.textContent =
+            `Seu cadastro foi salvo, mas não foi possível concluir a inscrição no evento (${statusEventoMsg || "falha de comunicação"}). Clique abaixo para tentar concluir:`;
           btnVoltar.textContent = "Concluir Inscrição no Evento →";
           btnVoltar.onclick = () => {
             window.location.href = `${eventoNome.toLowerCase()}.html?cpf=${encodeURIComponent(cpfFormatado)}&auto=1`;
@@ -670,12 +793,17 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           btnVoltar.onclick = () => { window.location.href = "evento.html"; };
         } else {
           const valorFmt = formatarValor(eventoConfigAtual && eventoConfigAtual.valor);
-          const pixTxt = (eventoConfigAtual && eventoConfigAtual.pix) || "11 98375-5292";
+          const pixTxt = ((eventoConfigAtual && eventoConfigAtual.pix) || "").trim();
+          const favTxt = ((eventoConfigAtual && eventoConfigAtual.favorecido) || "").trim();
+          const obsPixTxt = ((eventoConfigAtual && eventoConfigAtual.observacaoPix) || "").trim();
+          const linhasPag = [`Contribuição: ${valorFmt}`];
+          if (pixTxt) linhasPag.push(`Pix: ${pixTxt}${obsPixTxt ? " " + obsPixTxt : ""}`);
+          if (favTxt) linhasPag.push(`Favorecido: ${favTxt}`);
           finalTitulo.textContent = "✅ Cadastro e Inscrição realizados com sucesso!";
           finalTexto.textContent =
             `Status: ${statusEventoFinal}\n\n` +
             `Sua ficha e sua inscrição em "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" foram concluídas com sucesso!\n\n` +
-            `Contribuição: ${valorFmt}\nPix: ${pixTxt} (Enviar comprovante)\n\n` +
+            `${linhasPag.join("\n")}\n\n` +
             `🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.`;
           btnVoltar.onclick = () => { window.location.href = "evento.html"; };
         }

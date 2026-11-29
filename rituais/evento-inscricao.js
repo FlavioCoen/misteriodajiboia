@@ -18,10 +18,21 @@ function inicializarPaginaEvento(eventoNome) {
     if (el) el.textContent = val || "";
   }
 
-  function formatarValorReais(valor) {
-    const txt = (valor || "").toString().trim();
-    if (!txt) return "";
-    return /^r\$/i.test(txt) ? txt : `R$ ${txt}`;
+  function limparEstiloMsg(el) {
+    if (!el) return;
+    el.style.background = "";
+    el.style.color = "";
+    el.style.borderColor = "";
+  }
+
+  function preencherDadosUsuario(usuario) {
+    const cpfNorm = normalizarCpfArmazenado(usuario.CPF || usuario.cpf || "");
+    document.getElementById("nome").value = usuario.NomeCompleto || usuario.nome || "";
+    document.getElementById("cpf").value = cpfNorm.length === 11
+      ? formatarCpfInput(cpfNorm)
+      : String(usuario.CPF || usuario.cpf || "").trim();
+    document.getElementById("rg").value = usuario.RG || usuario.rg || "";
+    document.getElementById("telefone").value = usuario.Telefone || usuario.telefone || usuario.whatsapp || "";
   }
 
   function irParaCadastro(cpfDigitado) {
@@ -44,7 +55,7 @@ function inicializarPaginaEvento(eventoNome) {
     setText("eventoValor", valorFormatado || "A definir");
     setText("eventoPix", cfg.pix);
     setText("eventoFavorecido", cfg.favorecido);
-    setText("eventoObservacaoPix", cfg.observacaoPix || "(Enviar comprovante)");
+    setText("eventoObservacaoPix", cfg.observacaoPix || "");
     setText("eventoLocal", cfg.local);
 
     const lblJa = document.getElementById("labelJaConsagrei");
@@ -108,6 +119,7 @@ function inicializarPaginaEvento(eventoNome) {
   cpfLogin.addEventListener("input", (e) => {
     e.target.value = formatarCpfInput(e.target.value);
     const digits = e.target.value.replace(/\D/g, "");
+    limparEstiloMsg(msgErro);
     if (digits.length === 11 && !validarCpfMatematico(digits)) {
       msgErro.textContent = "❌ CPF inválido. Verifique os números digitados.";
       msgErro.className = "mensagem erro";
@@ -142,9 +154,7 @@ function inicializarPaginaEvento(eventoNome) {
 
   async function buscarCadastroPorCpf(ehAutoRetorno = false, tentativa = 1) {
     msgErro.classList.add("hidden");
-    msgErro.style.background = "";
-    msgErro.style.color = "";
-    msgErro.style.borderColor = "";
+    limparEstiloMsg(msgErro);
     const cpf = cpfLogin.value.replace(/\D/g, "");
 
     if (!cpf || cpf.length !== 11) {
@@ -165,6 +175,7 @@ function inicializarPaginaEvento(eventoNome) {
 
     btnBuscar.disabled = true;
     btnBuscar.classList.add("btn-loading");
+    let redirecionando = false;
 
     try {
       const [resp, checkEv] = await Promise.all([
@@ -178,6 +189,9 @@ function inicializarPaginaEvento(eventoNome) {
       }
 
       const responseText = await resp.text();
+      if (!resp.ok) {
+        throw new Error(`Erro HTTP ${resp.status} ao consultar cadastro.`);
+      }
       let data;
 
       try {
@@ -197,15 +211,12 @@ function inicializarPaginaEvento(eventoNome) {
       }
 
       const usuario = data.find(user => {
-        if (!user.CPF) return false;
-        return user.CPF.toString().replace(/\D/g, "") === cpf;
+        const userCpf = normalizarCpfArmazenado(user.CPF || user.cpf || "");
+        return userCpf === cpf;
       });
 
       if (usuario) {
-        document.getElementById("nome").value = usuario.NomeCompleto || usuario.nome || "";
-        document.getElementById("cpf").value = usuario.CPF || usuario.cpf || "";
-        document.getElementById("rg").value = usuario.RG || usuario.rg || "";
-        document.getElementById("telefone").value = usuario.Telefone || usuario.telefone || usuario.whatsapp || "";
+        preencherDadosUsuario(usuario);
 
         document.getElementById("login").classList.add("hidden");
         formEvento.classList.remove("hidden");
@@ -215,6 +226,7 @@ function inicializarPaginaEvento(eventoNome) {
         return await buscarCadastroPorCpf(true, tentativa + 1);
       } else {
         // Primeiro acesso: leva direto para a ficha de cadastro já vinculada a este evento
+        redirecionando = true;
         msgErro.textContent = "Primeiro acesso identificado! Abrindo sua ficha de cadastro...";
         msgErro.className = "mensagem sucesso";
         msgErro.classList.remove("hidden");
@@ -225,8 +237,10 @@ function inicializarPaginaEvento(eventoNome) {
       msgErro.className = "mensagem erro";
       msgErro.classList.remove("hidden");
     } finally {
-      btnBuscar.disabled = false;
-      btnBuscar.classList.remove("btn-loading");
+      if (!redirecionando) {
+        btnBuscar.disabled = false;
+        btnBuscar.classList.remove("btn-loading");
+      }
     }
   }
 
@@ -235,6 +249,7 @@ function inicializarPaginaEvento(eventoNome) {
   formEvento.addEventListener("submit", async (e) => {
     e.preventDefault();
     mensagem.classList.add("hidden");
+    limparEstiloMsg(mensagem);
 
     const termo = document.getElementById("termoCiencia");
     const listaChk = document.getElementById("cienteListaEspera");
@@ -250,11 +265,14 @@ function inicializarPaginaEvento(eventoNome) {
     btnSubmit.disabled = true;
     btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
 
-    const cpfLimpoSubmit = (document.getElementById("cpf").value || "").replace(/\D/g, "");
+    const cpfLimpoSubmit = normalizarCpfArmazenado(document.getElementById("cpf").value || "");
     const checkDuplicadoEv = await verificarJaInscritoNoEvento(cpfLimpoSubmit);
     if (checkDuplicadoEv.jaInscrito) {
       mostrarAvisoJaInscrito(mensagem, checkDuplicadoEv.status);
       btnSubmit.innerHTML = '<i class="fas fa-ban"></i> Já inscrito neste ritual';
+      btnNovaInscricao.innerHTML = '<i class="fas fa-arrow-left"></i> Consultar outro CPF / Voltar';
+      btnNovaInscricao.classList.remove("hidden");
+      btnNovaInscricao.disabled = false;
       return;
     }
 
@@ -276,50 +294,65 @@ function inicializarPaginaEvento(eventoNome) {
 
     function exibirResultadoInscricao(ehEspera, statusTexto) {
       if (ehEspera) {
-        mensagem.innerHTML = `
-          <div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">🎯 Inscrição registrada na Lista de Espera!</div>
-          <p style="margin-bottom:8px;"><strong>Status:</strong> ${escapeHtml(statusTexto || "Lista de Espera")}</p>
-          <p style="margin-bottom:10px;">As vagas para <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> estão preenchidas no momento.</p>
-          <p style="margin-bottom:14px;">Agradecemos muito pelo seu interesse e confiança! Caso haja desistência, avisaremos você pelo WhatsApp com antecedência. 🙏</p>
-          <a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;">
-            <i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos
-          </a>
-        `;
+        mensagem.innerHTML = [
+          `<div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">🎯 Inscrição registrada na Lista de Espera!</div>`,
+          `<p style="margin-bottom:8px;"><strong>Status:</strong> ${escapeHtml(statusTexto || "Lista de Espera")}</p>`,
+          `<p style="margin-bottom:10px;">As vagas para <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> estão preenchidas no momento.</p>`,
+          `<p style="margin-bottom:14px;">Agradecemos muito pelo seu interesse e confiança! Caso haja desistência, avisaremos você pelo WhatsApp com antecedência. 🙏</p>`,
+          `<a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;"><i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos</a>`
+        ].join("");
       } else {
-        const valorMsg = formatarValorReais(configAtual.valor) || "R$ 60,00";
-        mensagem.innerHTML = `
-          <div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">✅ Cadastro de participação realizado com sucesso!</div>
-          <p style="margin-bottom:8px;"><strong>Status:</strong> ${escapeHtml(statusTexto || "Confirmado")}</p>
-          <p style="margin-bottom:10px;">Sua inscrição em <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> foi concluída.</p>
-          <p style="margin-bottom:10px;"><strong>Contribuição:</strong> ${escapeHtml(valorMsg)}<br><strong>Pix:</strong> ${escapeHtml(configAtual.pix || "")} (Enviar comprovante)</p>
-          <p style="margin-bottom:14px;">🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.</p>
-          <a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;">
-            <i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos
-          </a>
-        `;
+        const valorMsg = formatarValorReais(configAtual.valor, "A definir");
+        const pixTxt = (configAtual.pix || "").trim();
+        const favTxt = (configAtual.favorecido || "").trim();
+        const obsPixTxt = (configAtual.observacaoPix || "").trim();
+        const dadosPagamento = [
+          `<strong>Contribuição:</strong> ${escapeHtml(valorMsg)}`,
+          pixTxt ? `<br><strong>Pix:</strong> ${escapeHtml(pixTxt)}${obsPixTxt ? " " + escapeHtml(obsPixTxt) : ""}` : (obsPixTxt ? `<br>${escapeHtml(obsPixTxt)}` : ""),
+          favTxt ? `<br><strong>Favorecido:</strong> ${escapeHtml(favTxt)}` : ""
+        ].join("");
+
+        mensagem.innerHTML = [
+          `<div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">✅ Cadastro de participação realizado com sucesso!</div>`,
+          `<p style="margin-bottom:8px;"><strong>Status:</strong> ${escapeHtml(statusTexto || "Confirmado")}</p>`,
+          `<p style="margin-bottom:10px;">Sua inscrição em <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> foi concluída.</p>`,
+          `<p style="margin-bottom:10px;">${dadosPagamento}</p>`,
+          `<p style="margin-bottom:14px;">🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.</p>`,
+          `<a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;"><i class="fas fa-arrow-left"></i> Voltar para a Página de Eventos</a>`
+        ].join("");
       }
 
       mensagem.className = "mensagem sucesso";
       mensagem.classList.remove("hidden");
       btnSubmit.classList.add("hidden");
-      btnNovaInscricao.classList.add("hidden");
+      btnNovaInscricao.innerHTML = '<i class="fas fa-redo"></i> Realizar Nova Inscrição';
+      btnNovaInscricao.classList.remove("hidden");
+      btnNovaInscricao.disabled = false;
       mensagem.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
+    let erroExplicitoServidor = false;
     try {
       const resp = await fetch(scriptURL, { method: "POST", body: params });
       const txt = await resp.text();
-      const ehEspera = !!(txt && /espera/i.test(txt));
+      const resultado = interpretarRespostaPost(resp, txt);
+      if (!resultado.ok) {
+        erroExplicitoServidor = true;
+        throw new Error(resultado.error || "Erro retornado pelo servidor.");
+      }
+      const ehEspera = !!(resultado.text && /espera/i.test(resultado.text));
       exibirResultadoInscricao(ehEspera, ehEspera ? "Lista de Espera" : "Confirmado");
     } catch (err) {
-      // O Apps Script pode retornar erro de leitura no redirect 302 mesmo após salvar na planilha
-      await new Promise(r => setTimeout(r, 600));
-      const checkPosErro = await verificarJaInscritoNoEvento(cpfLimpoSubmit);
-      if (checkPosErro.jaInscrito) {
-        const st = checkPosErro.status || "Confirmado";
-        const ehEspera = /espera/i.test(st);
-        exibirResultadoInscricao(ehEspera, st);
-        return;
+      if (!erroExplicitoServidor) {
+        // O Apps Script pode retornar erro de leitura no redirect 302 mesmo após salvar na planilha
+        await new Promise(r => setTimeout(r, 600));
+        const checkPosErro = await verificarJaInscritoNoEvento(cpfLimpoSubmit);
+        if (checkPosErro.jaInscrito) {
+          const st = checkPosErro.status || "Confirmado";
+          const ehEspera = /espera/i.test(st);
+          exibirResultadoInscricao(ehEspera, st);
+          return;
+        }
       }
 
       btnSubmit.classList.remove("hidden");
@@ -333,14 +366,23 @@ function inicializarPaginaEvento(eventoNome) {
 
   btnNovaInscricao.addEventListener("click", () => {
     cpfLogin.value = "";
+    formEvento.reset();
+    ["nome", "cpf", "rg", "telefone"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
     formEvento.classList.add("hidden");
     btnNovaInscricao.classList.add("hidden");
     document.getElementById("login").classList.remove("hidden");
+    btnBuscar.disabled = false;
+    btnBuscar.classList.remove("btn-loading");
     btnSubmit.classList.remove("hidden");
     btnSubmit.disabled = false;
     btnSubmit.innerHTML = '<i class="fas fa-paper-plane"></i> Confirmar Inscrição';
     mensagem.classList.add("hidden");
+    limparEstiloMsg(mensagem);
     msgErro.classList.add("hidden");
+    limparEstiloMsg(msgErro);
     cpfLogin.focus();
   });
 }

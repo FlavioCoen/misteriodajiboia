@@ -12,11 +12,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (event.request.cache === "only-if-cached" && event.request.mode !== "same-origin") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(new Request(event.request, { cache: "no-store" }))
+    fetch(url.href, { cache: "no-store", credentials: "same-origin" })
       .catch(() => fetch(event.request))
   );
 });

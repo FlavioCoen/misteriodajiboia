@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129f"></script>
+  <script src="config.js?v=20261129g"></script>
 
   <style>
     :root {
@@ -977,7 +977,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.12</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.14</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -1061,13 +1061,14 @@
       inscritos: [],
       inscritosPorEvento: {},
       cadastros: [],
+      eventoCardSelecionadoPorPessoa: {},
       eventosConfig: JSON.parse(JSON.stringify(EVENTOS_PADRAO)),
       alertasPendentes: [],
       pollingTimer: null,
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.13";
+    const APP_VERSION = "2026.11.29.14";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1184,6 +1185,18 @@
       } catch (_) {}
     }
 
+    function montarAdminGetUrl(acao, extraParams = {}) {
+      const apiUrl = getAdminApiUrl();
+      if (!apiUrl) return "";
+      const sep = apiUrl.includes("?") ? "&" : "?";
+      const qs = new URLSearchParams();
+      qs.set("acao", acao);
+      Object.entries(extraParams || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) qs.set(k, String(v));
+      });
+      return `${apiUrl}${sep}${qs.toString()}`;
+    }
+
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const user = document.getElementById("loginUser").value.trim();
@@ -1200,9 +1213,8 @@
         if (!apiUrl) {
           throw new Error("URL do Apps Script não configurada.");
         }
-        const resp = await fetch(
-          `${apiUrl}?acao=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`
-        );
+        const resp = await fetch(montarAdminGetUrl("login", { user, pass }));
+        if (!resp.ok) throw new Error(`Erro HTTP ${resp.status} ao autenticar.`);
         const json = await resp.json();
         if (!json.ok) throw new Error(json.error || "Usuário ou senha inválidos.");
 
@@ -1221,17 +1233,37 @@
 
     function fazerLogout() {
       clearInterval(STATE.pollingTimer);
+      STATE.pollingTimer = null;
       sessionStorage.removeItem("mj_session");
       STATE.user = "";
       STATE.pass = "";
+      STATE.abaAtual = "inscritos";
+      STATE.eventoSelecionado = "Evento1";
+      STATE.filtroInscritos = "todos";
+      STATE.filtroCadastros = "todos";
+      STATE.inscritos = [];
+      STATE.inscritosPorEvento = {};
+      STATE.cadastros = [];
+      STATE.eventoCardSelecionadoPorPessoa = {};
+      STATE.alertasPendentes = [];
+      document.getElementById("listaInscritos").innerHTML = '<div class="empty-state">Carregando inscrições...</div>';
+      document.getElementById("listaCadastros").innerHTML = '<div class="empty-state">Carregando cadastros...</div>';
+      document.getElementById("alertBanner").classList.add("hidden");
+      document.getElementById("alertItems").innerHTML = "";
+      document.getElementById("buscaInscritos").value = "";
+      document.getElementById("buscaCadastros").value = "";
       document.getElementById("appView").classList.add("hidden");
       document.getElementById("loginView").classList.remove("hidden");
       document.getElementById("loginPass").value = "";
+      abrirAba("inscritos");
     }
 
     async function iniciarApp() {
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("appView").classList.remove("hidden");
+
+      const lblVersao = document.getElementById("versaoAppLabel");
+      if (lblVersao) lblVersao.textContent = APP_VERSION;
 
       const apiUrl = getAdminApiUrl();
       document.getElementById("configApiUrl").value = apiUrl;
@@ -1277,8 +1309,8 @@
     }
 
     function chavePessoa(eventoId, pessoa) {
-      const cpf = (pessoa.CPF || "").toString().replace(/\D/g, "");
-      const nome = (pessoa.NomeCompleto || "").toString().trim().toLowerCase();
+      const cpf = normalizarCpfArmazenado(pessoa && pessoa.CPF);
+      const nome = (pessoa && pessoa.NomeCompleto ? String(pessoa.NomeCompleto) : "").trim().toLowerCase();
       return `${eventoId}::${cpf || nome}`;
     }
 
@@ -1300,55 +1332,90 @@
       localStorage.setItem(LS_AVISADOS, JSON.stringify(map));
     }
 
+    function normalizarRegistroExcecao(val) {
+      if (val && typeof val === "object") {
+        return { flag: Boolean(val.flag), ts: Number(val.ts) || 0 };
+      }
+      if (typeof val === "number") {
+        return { flag: true, ts: val };
+      }
+      return { flag: Boolean(val), ts: 0 };
+    }
+
     function getExcecoesMap() {
       let local = {};
       try {
         local = JSON.parse(localStorage.getItem(LS_EXCECOES) || "{}");
       } catch (_) {}
       const remoto = (STATE.eventosConfig && STATE.eventosConfig._excecoes) || {};
-      return Object.assign({}, local, remoto);
+      const merged = {};
+      for (const src of [remoto, local]) {
+        for (const [k, raw] of Object.entries(src)) {
+          const norm = normalizarRegistroExcecao(raw);
+          if (!merged[k] || norm.ts >= merged[k].ts) {
+            merged[k] = norm;
+          }
+        }
+      }
+      return merged;
     }
 
-    function isExcecao(eventoId, pessoa) {
+    function getEstadoExcecao(eventoId, pessoa) {
       const map = getExcecoesMap();
-      return !!map[chavePessoa(eventoId, pessoa)];
+      return map[chavePessoa(eventoId, pessoa)] || null;
+    }
+
+    function isExcecao(eventoId, pessoa, ordemConfirmado = 0) {
+      const reg = getEstadoExcecao(eventoId, pessoa);
+      if (reg) return reg.flag;
+      return ordemConfirmado > 8;
     }
 
     async function setExcecao(eventoId, pessoa, flag) {
       const k = chavePessoa(eventoId, pessoa);
+      const registro = { flag: Boolean(flag), ts: Date.now() };
       let local = {};
       try {
         local = JSON.parse(localStorage.getItem(LS_EXCECOES) || "{}");
       } catch (_) {}
-      if (flag) local[k] = Date.now();
-      else delete local[k];
+      local[k] = registro;
       localStorage.setItem(LS_EXCECOES, JSON.stringify(local));
 
       if (!STATE.eventosConfig || typeof STATE.eventosConfig !== "object") {
         STATE.eventosConfig = JSON.parse(JSON.stringify(EVENTOS_PADRAO));
       }
-      STATE.eventosConfig._excecoes = Object.assign({}, STATE.eventosConfig._excecoes || {}, local);
-      if (!flag) delete STATE.eventosConfig._excecoes[k];
+      STATE.eventosConfig._excecoes = Object.assign({}, STATE.eventosConfig._excecoes || {}, { [k]: registro });
 
-      try {
-        await chamarAdminPost({
-          acao: "salvarEventosConfig",
-          config: STATE.eventosConfig
-        });
-      } catch (_) {}
+      if (getAdminApiUrl()) {
+        try {
+          await chamarAdminPost({
+            acao: "salvarEventosConfig",
+            config: STATE.eventosConfig
+          });
+          return { synced: true };
+        } catch (err) {
+          return { synced: false, error: err.message };
+        }
+      }
+      return { synced: true };
     }
 
-    async function toggleExcecaoManual(idx) {
+    async function toggleExcecaoManual(idx, ordemConfirmado = 0) {
       const pessoa = STATE.inscritos[idx];
       if (!pessoa) return;
-      const atual = isExcecao(STATE.eventoSelecionado, pessoa);
-      await setExcecao(STATE.eventoSelecionado, pessoa, !atual);
+      const atual = isExcecao(STATE.eventoSelecionado, pessoa, ordemConfirmado);
+      const novo = !atual;
+      const res = await setExcecao(STATE.eventoSelecionado, pessoa, novo);
       renderizarInscritos();
-      mostrarToast(!atual ? "Marcado como Exceção (Vaga Extra)." : "Marcação de exceção removida.");
+      if (res && !res.synced) {
+        mostrarToast(`Salvo neste aparelho, mas erro na nuvem: ${res.error}`);
+      } else {
+        mostrarToast(novo ? "Marcado como Exceção (+8 / Vaga Extra)." : "Marcação de Exceção (+8) removida.");
+      }
     }
 
     function chavePessoaGlobal(pessoa) {
-      const cpf = String((pessoa && pessoa.CPF) || "").replace(/\D/g, "");
+      const cpf = normalizarCpfArmazenado(pessoa && pessoa.CPF);
       const nome = String((pessoa && pessoa.NomeCompleto) || "").trim().toLowerCase();
       return cpf || nome;
     }
@@ -1408,18 +1475,24 @@
 
       renderizarInscritos();
       if (STATE.cadastros.length > 0) renderizarCadastros();
+
+      if (getAdminApiUrl()) {
+        try {
+          await chamarAdminPost({
+            acao: "salvarEventosConfig",
+            config: STATE.eventosConfig
+          });
+        } catch (err) {
+          mostrarToast(`Salvo neste aparelho, mas erro na nuvem: ${err.message}`);
+          return;
+        }
+      }
+
       mostrarToast(
         registro.respondido
           ? "Questionário marcado como Sim (Respondido)."
           : "Marcado como Não — Necessário imprimir Termo A4."
       );
-
-      try {
-        await chamarAdminPost({
-          acao: "salvarEventosConfig",
-          config: STATE.eventosConfig
-        });
-      } catch (_) {}
     }
 
     function alterarQuestionario(origem, idx, flag) {
@@ -1458,12 +1531,16 @@
         local = JSON.parse(localStorage.getItem(LS_WA_MENSAGENS) || "{}");
       } catch (_) {}
       const remoto = (STATE.eventosConfig && STATE.eventosConfig._waMensagens) || {};
+      const localTs = Number(local._ts) || 0;
+      const remotoTs = Number(remoto._ts) || 0;
+      const primario = localTs > remotoTs ? local : remoto;
+      const secundario = localTs > remotoTs ? remoto : local;
       return {
-        inscricao: remoto.inscricao || local.inscricao || WA_MENSAGENS_PADRAO.inscricao,
-        lembrar: remoto.lembrar || local.lembrar || WA_MENSAGENS_PADRAO.lembrar,
-        confirmar: remoto.confirmar || local.confirmar || WA_MENSAGENS_PADRAO.confirmar,
-        desistencia: remoto.desistencia || local.desistencia || WA_MENSAGENS_PADRAO.desistencia,
-        convite: remoto.convite || local.convite || WA_MENSAGENS_PADRAO.convite
+        inscricao: primario.inscricao || secundario.inscricao || WA_MENSAGENS_PADRAO.inscricao,
+        lembrar: primario.lembrar || secundario.lembrar || WA_MENSAGENS_PADRAO.lembrar,
+        confirmar: primario.confirmar || secundario.confirmar || WA_MENSAGENS_PADRAO.confirmar,
+        desistencia: primario.desistencia || secundario.desistencia || WA_MENSAGENS_PADRAO.desistencia,
+        convite: primario.convite || secundario.convite || WA_MENSAGENS_PADRAO.convite
       };
     }
 
@@ -1502,7 +1579,8 @@
         lembrar: document.getElementById("msgWaLembrar").value.trim() || WA_MENSAGENS_PADRAO.lembrar,
         confirmar: document.getElementById("msgWaConfirmar").value.trim() || WA_MENSAGENS_PADRAO.confirmar,
         desistencia: document.getElementById("msgWaDesistencia").value.trim() || WA_MENSAGENS_PADRAO.desistencia,
-        convite: document.getElementById("msgWaConvite").value.trim() || WA_MENSAGENS_PADRAO.convite
+        convite: document.getElementById("msgWaConvite").value.trim() || WA_MENSAGENS_PADRAO.convite,
+        _ts: Date.now()
       };
 
       localStorage.setItem(LS_WA_MENSAGENS, JSON.stringify(msgs));
@@ -1571,12 +1649,12 @@
     }
 
     function criarLinkWaInscrito(pessoa, tipo = "inscricao", eventoId = STATE.eventoSelecionado) {
-      const tel = (pessoa.Telefone || "").toString().replace(/\D/g, "");
-      if (tel.length !== 10 && tel.length !== 11) return null;
+      const tel = normalizarTelefoneWa(pessoa && pessoa.Telefone);
+      if (!tel) return null;
       const msgs = getWaMensagens();
       const template = msgs[tipo] || msgs.inscricao;
       const msg = renderizarTemplateWa(template, pessoa, eventoId);
-      return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
+      return `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
     }
 
     function abrirWhatsAppInscrito(eventoId, idx, tipo = "inscricao") {
@@ -1609,11 +1687,14 @@
 
     // Carregar inscritos de um evento (somente autenticado via apps-script-admin.gs)
     async function buscarInscritosEvento(eventoId) {
-      const apiUrl = getAdminApiUrl();
-      if (!apiUrl) throw new Error("API administrativa não configurada.");
-      const resp = await fetch(
-        `${apiUrl}?acao=listarEvento&sheet=${encodeURIComponent(eventoId)}&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
-      );
+      const url = montarAdminGetUrl("listarEvento", {
+        sheet: eventoId,
+        user: STATE.user,
+        pass: STATE.pass
+      });
+      if (!url) throw new Error("API administrativa não configurada.");
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`Erro HTTP ${resp.status} ao listar ${eventoId}.`);
       const json = await resp.json();
       if (!json.ok) throw new Error(json.error || "Erro ao listar " + eventoId);
       return json.dados || [];
@@ -1629,16 +1710,25 @@
 
         const eventosIds = ["Evento1", "Evento2", "Evento3", "Evento4"];
         const resultados = await Promise.all(
-          eventosIds.map(id => buscarInscritosEvento(id).catch(() => null))
+          eventosIds.map(id =>
+            buscarInscritosEvento(id)
+              .then(dados => ({ ok: true, dados }))
+              .catch(err => ({ ok: false, error: err.message }))
+          )
         );
 
         const vistosAnteriores = JSON.parse(localStorage.getItem(LS_VISTOS) || "{}");
         const novosVistos = Object.assign({}, vistosAnteriores);
         const novosDetectados = [];
+        const errosBusca = [];
 
         eventosIds.forEach((id, i) => {
-          const lista = resultados[i];
-          if (!lista) return;
+          const res = resultados[i];
+          if (!res || !res.ok) {
+            errosBusca.push(`${id}: ${(res && res.error) || "falha"}`);
+            return;
+          }
+          const lista = res.dados;
           STATE.inscritosPorEvento[id] = lista;
 
           const chavesAtuais = lista.map(p => `${chavePessoa(id, p)}::${p.DataCadastro || ""}`);
@@ -1665,7 +1755,18 @@
 
         STATE.inscritos = STATE.inscritosPorEvento[STATE.eventoSelecionado] || [];
         renderizarInscritos();
+        if (STATE.abaAtual === "eventos") {
+          renderizarResumoEventos();
+        }
         if (STATE.cadastros.length > 0) renderizarCadastros();
+
+        if (errosBusca.length > 0) {
+          const ehAuth = errosBusca.some(e => /autoriz|sess[aã]o|inv[aá]lid|configurada/i.test(e));
+          if (!modoSilencioso || ehAuth) {
+            mostrarToast("Erro ao carregar inscritos: " + errosBusca[0]);
+          }
+        }
+        verificarVersaoApp();
       } catch (err) {
         if (!modoSilencioso) mostrarToast("Erro ao atualizar: " + err.message);
       } finally {
@@ -1702,7 +1803,7 @@
         html += "</optgroup>";
       }
 
-      const defaultId = (ordem.includes(selecionadoAtual) && (abertos.some(a => a.id === selecionadoAtual) || abertos.length === 0))
+      const defaultId = ordem.includes(selecionadoAtual)
         ? selecionadoAtual
         : (abertos[0] ? abertos[0].id : "Evento1");
 
@@ -1818,16 +1919,22 @@
         }
       });
 
+      const ehPrimeiraConsagracao = (val) => {
+        const s = String(val || "").trim().toLowerCase();
+        return !s || s === "não" || s === "nao" || s === "nunca";
+      };
+      const termoDigitos = termo.replace(/\D/g, "");
+
       const filtrada = lista
         .map((p, idx) => ({ p, idx }))
         .filter(({ p, idx }) => {
           const st = (p.Status || "").toLowerCase();
           const isEsperaItem = st.includes("espera");
-          const jaConsagrou = (p.JaConsagrei || "").toLowerCase();
           const avisadoInsc = isAvisado(STATE.eventoSelecionado, p, "inscricao");
           const avisadoLemb = isAvisado(STATE.eventoSelecionado, p, "lembrar");
           const avisadoConf = isAvisado(STATE.eventoSelecionado, p, "confirmar");
-          const ehExcecaoItem = !isEsperaItem && (isExcecao(STATE.eventoSelecionado, p) || (ordemConfirmadosMap.get(idx) || 0) > 8);
+          const ordemConfItem = ordemConfirmadosMap.get(idx) || 0;
+          const ehExcecaoItem = !isEsperaItem && isExcecao(STATE.eventoSelecionado, p, ordemConfItem);
 
           if (filtro === "nao_avisado" && avisadoInsc) return false;
           if (filtro === "nao_lembrado" && avisadoLemb) return false;
@@ -1835,12 +1942,15 @@
           if (filtro === "confirmado" && isEsperaItem) return false;
           if (filtro === "excecao" && !ehExcecaoItem) return false;
           if (filtro === "espera" && !isEsperaItem) return false;
-          if (filtro === "primeira" && jaConsagrou !== "não" && jaConsagrou !== "nao") return false;
+          if (filtro === "primeira" && !ehPrimeiraConsagracao(p.JaConsagrei)) return false;
           if (filtro === "falta_questionario" && isQuestionarioRespondido(p)) return false;
 
           if (termo) {
             const txt = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Telefone || ""}`.toLowerCase();
-            if (!txt.includes(termo)) return false;
+            const digTxt = `${p.CPF || ""} ${p.Telefone || ""}`.replace(/\D/g, "");
+            if (!txt.includes(termo) && (!termoDigitos || !digTxt.includes(termoDigitos))) {
+              return false;
+            }
           }
           return true;
         });
@@ -1856,14 +1966,13 @@
       container.innerHTML = filtrada.map(({ p, idx }) => {
         const st = p.Status || "Confirmado";
         const isEspera = st.toLowerCase().includes("espera");
-        const ehExcecaoMarcada = isExcecao(STATE.eventoSelecionado, p);
         const ordemConf = ordemConfirmadosMap.get(idx) || 0;
-        const ehExcecao = !isEspera && (ehExcecaoMarcada || ordemConf > 8);
+        const ehExcecao = !isEspera && isExcecao(STATE.eventoSelecionado, p, ordemConf);
         const avisado = isAvisado(STATE.eventoSelecionado, p, "inscricao");
         const avisadoLemb = isAvisado(STATE.eventoSelecionado, p, "lembrar");
         const avisadoConf = isAvisado(STATE.eventoSelecionado, p, "confirmar");
         const avisadoDesist = isAvisado(STATE.eventoSelecionado, p, "desistencia");
-        const isPrimeira = (p.JaConsagrei || "").toLowerCase().startsWith("n");
+        const isPrimeira = ehPrimeiraConsagracao(p.JaConsagrei);
         const isNovo = STATE.alertasPendentes.some(
           a => a.eventoId === STATE.eventoSelecionado &&
                chavePessoa(STATE.eventoSelecionado, a.pessoa) === chavePessoa(STATE.eventoSelecionado, p)
@@ -1879,9 +1988,9 @@
               <div class="badges">
                 ${isNovo ? `<span class="badge novo">NOVO</span>` : ""}
                 <span class="badge ${isEspera ? "espera" : ""}">${escapeHtml(st)}</span>
-                ${ehExcecao ? `
-                  <span class="badge excecao" style="cursor:pointer;" title="Vaga extra / além das 8 vagas" onclick="toggleExcecaoManual(${idx})">
-                    Exceção (+8)
+                ${!isEspera ? `
+                  <span class="badge ${ehExcecao ? "excecao" : ""}" style="cursor:pointer;" title="Toque para marcar/desmarcar Exceção (+8)" onclick="toggleExcecaoManual(${idx}, ${ordemConf})">
+                    ${ehExcecao ? "Exceção (+8) ✓" : "Exceção (+8)?"}
                   </span>
                 ` : ""}
                 <span class="badge ${avisado ? "avisado" : "pendente"}" style="cursor:pointer;" title="Toque para marcar/desmarcar Inscrição" onclick="toggleAvisadoManual(${idx}, 'inscricao')">
@@ -1970,35 +2079,50 @@
         params.append(k, val);
       });
 
+      let erroExplicitoHttp = false;
       try {
         const resp = await fetch(apiUrl, { method: "POST", body: params });
+        if (!resp.ok) {
+          erroExplicitoHttp = true;
+          throw new Error(`Erro HTTP ${resp.status} ao salvar no servidor.`);
+        }
         const txt = await resp.text();
         let json;
         try {
           json = JSON.parse(txt);
         } catch (_) {
+          erroExplicitoHttp = true;
           throw new Error("Resposta inválida do servidor.");
         }
-        if (!json.ok) throw new Error(json.error || "Erro na operação.");
+        if (!json.ok) {
+          erroExplicitoHttp = true;
+          throw new Error(json.error || "Erro na operação.");
+        }
         return json;
       } catch (err) {
         // O Apps Script retorna 302 após executar doPost; alguns navegadores/SW falham ao ler o retorno mesmo após salvar
-        if (payload.acao === "salvarEventosConfig") {
+        if (!erroExplicitoHttp && payload.acao === "salvarEventosConfig") {
           try {
-            const sep = apiUrl.includes("?") ? "&" : "?";
-            const verif = await fetch(`${apiUrl}${sep}acao=getEventosConfig&t=${Date.now()}`);
+            const verif = await fetch(montarAdminGetUrl("getEventosConfig", { t: Date.now() }));
+            if (!verif.ok) throw new Error("HTTP " + verif.status);
             const vJson = await verif.json();
             if (vJson && vJson.ok && vJson.config) {
               const enviado = payload.config || {};
               const salvo = vJson.config || {};
-              const bate = ["Evento1", "Evento2", "Evento3", "Evento4"].every(id => {
-                if (!enviado[id] || !salvo[id]) return true;
-                return String(enviado[id].titulo || "") === String(salvo[id].titulo || "") &&
-                       String(enviado[id].valor || "") === String(salvo[id].valor || "") &&
-                       String(enviado[id].data || "") === String(salvo[id].data || "") &&
-                       Boolean(enviado[id].ativo) === Boolean(salvo[id].ativo);
+              const camposEvento = [
+                "titulo", "subtitulo", "data", "horaChegada", "horaInicio",
+                "tempoRitual", "avisoEncontro", "valor", "pix", "favorecido",
+                "observacaoPix", "local", "descricao"
+              ];
+              const bateEventos = ["Evento1", "Evento2", "Evento3", "Evento4"].every(id => {
+                if (!enviado[id] || !salvo[id]) return Boolean(!enviado[id] && !salvo[id]);
+                if (Boolean(enviado[id].ativo) !== Boolean(salvo[id].ativo)) return false;
+                return camposEvento.every(c => String(enviado[id][c] || "") === String(salvo[id][c] || ""));
               });
-              if (bate) return { ok: true, verifiedViaGet: true };
+              const bateMeta = ["_waMensagens", "_excecoes", "_questionarios"].every(meta => {
+                return JSON.stringify(enviado[meta] || null) === JSON.stringify(salvo[meta] || null);
+              });
+              if (bateEventos && bateMeta) return { ok: true, verifiedViaGet: true };
             }
           } catch (_) {}
         }
@@ -2010,6 +2134,7 @@
       const pessoa = STATE.inscritos[idx];
       if (!pessoa) return;
       const nome = pessoa.NomeCompleto || "este participante";
+      const eraEspera = (pessoa.Status || "").toLowerCase().includes("espera");
       if (!confirm(`Remover "${nome}" apenas da lista do evento ${STATE.eventoSelecionado}?\n\nO cadastro geral desta pessoa na planilha continuará salvo para os próximos rituais.`)) {
         return;
       }
@@ -2025,12 +2150,15 @@
         mostrarToast("Inscrição excluída!");
         await atualizarTudo(true);
 
+        const confirmadosRestantes = (STATE.inscritos || []).filter(p =>
+          !(p.Status || "").toLowerCase().includes("espera")
+        ).length;
         const proximoEspera = STATE.inscritos.findIndex(p =>
           (p.Status || "").toLowerCase().includes("espera")
         );
-        if (proximoEspera >= 0) {
+        if (!eraEspera && confirmadosRestantes < 8 && proximoEspera >= 0) {
           const prox = STATE.inscritos[proximoEspera];
-          if (confirm(`Existe fila de espera! O próximo da lista é "${prox.NomeCompleto}".\n\nDeseja abrir o WhatsApp com a mensagem de desistência para perguntar se gostaria de participar?\n\n(Se ela confirmar, clique em "Confirmar na Vaga" no card dela.)`)) {
+          if (confirm(`Abriu uma vaga nas 8! O próximo da fila de espera é "${prox.NomeCompleto}".\n\nDeseja abrir o WhatsApp com a mensagem de desistência para perguntar se gostaria de participar?\n\n(Se ela confirmar, clique em "Confirmar na Vaga" no card dela.)`)) {
             abrirWhatsAppInscrito(STATE.eventoSelecionado, proximoEspera, "desistencia");
           }
         }
@@ -2215,12 +2343,14 @@
       container.innerHTML = '<div class="empty-state">Carregando cadastros...</div>';
 
       try {
-        const apiUrl = getAdminApiUrl();
-        if (!apiUrl) throw new Error("API administrativa não configurada.");
+        const url = montarAdminGetUrl("listarCadastros", {
+          user: STATE.user,
+          pass: STATE.pass
+        });
+        if (!url) throw new Error("API administrativa não configurada.");
 
-        const resp = await fetch(
-          `${apiUrl}?acao=listarCadastros&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
-        );
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`Erro HTTP ${resp.status} ao buscar cadastros.`);
         const json = await resp.json();
         if (!json.ok) throw new Error(json.error || "Erro ao buscar cadastros.");
         const dados = json.dados || [];
@@ -2234,10 +2364,12 @@
       }
     }
 
-    function renderizarCadastros() {
-      const termo = document.getElementById("buscaCadastros").value.trim().toLowerCase();
+    function getCadastrosFiltrados() {
+      const buscaEl = document.getElementById("buscaCadastros");
+      const termo = (buscaEl ? buscaEl.value : "").trim().toLowerCase();
+      const termoDigitos = termo.replace(/\D/g, "");
       const filtroCad = STATE.filtroCadastros || "todos";
-      const filtrados = STATE.cadastros
+      return STATE.cadastros
         .map((p, idx) => ({ p, idx }))
         .filter(({ p }) => {
           const respOk = isQuestionarioRespondido(p);
@@ -2245,8 +2377,13 @@
           if (filtroCad === "respondido" && !respOk) return false;
           if (!termo) return true;
           const texto = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Email || ""} ${p.Telefone || ""}`.toLowerCase();
-          return texto.includes(termo);
+          const digTxt = `${p.CPF || ""} ${p.Telefone || ""}`.replace(/\D/g, "");
+          return texto.includes(termo) || (termoDigitos && digTxt.includes(termoDigitos));
         });
+    }
+
+    function renderizarCadastros() {
+      const filtrados = getCadastrosFiltrados();
 
       document.getElementById("totalCadastrosBadge").textContent = `${filtrados.length} cadastro(s)`;
 
@@ -2262,10 +2399,10 @@
       );
 
       function renderizarBotaoInserirCard(idx, p, eventoId) {
-        const cpfLimpo = String(p.CPF || "").replace(/\D/g, "");
+        const cpfLimpo = normalizarCpfArmazenado(p.CPF);
         const listaEv = STATE.inscritosPorEvento[eventoId] || [];
         const insc = cpfLimpo.length === 11
-          ? listaEv.find(item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo)
+          ? listaEv.find(item => normalizarCpfArmazenado(item.CPF) === cpfLimpo)
           : null;
         if (insc) {
           return `
@@ -2282,15 +2419,14 @@
       }
 
       container.innerHTML = filtrados.map(({ p, idx }) => {
-        const telLimpo = (p.Telefone || "").toString().replace(/\D/g, "");
-        const waHref = (telLimpo.length === 10 || telLimpo.length === 11)
-          ? `https://wa.me/55${telLimpo}`
-          : "";
-        const cpfLimpo = String(p.CPF || "").replace(/\D/g, "");
+        const telWa = normalizarTelefoneWa(p.Telefone);
+        const cpfLimpo = normalizarCpfArmazenado(p.CPF);
+        const chaveCard = chavePessoaGlobal(p);
+        const eventoCardAtual = (STATE.eventoCardSelecionadoPorPessoa && STATE.eventoCardSelecionadoPorPessoa[chaveCard]) || eventoAlvoPadrao;
         const badgesInscricoes = ["Evento1", "Evento2", "Evento3", "Evento4"].map(evId => {
           if (cpfLimpo.length !== 11) return "";
           const achado = (STATE.inscritosPorEvento[evId] || []).find(
-            item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo
+            item => normalizarCpfArmazenado(item.CPF) === cpfLimpo
           );
           if (!achado) return "";
           const isEsp = (achado.Status || "").toLowerCase().includes("espera");
@@ -2319,7 +2455,7 @@
                 ${opcoesEventosHtml}
               </select>
               <span id="cadActionSlot_${idx}">
-                ${renderizarBotaoInserirCard(idx, p, eventoAlvoPadrao)}
+                ${renderizarBotaoInserirCard(idx, p, eventoCardAtual)}
               </span>
             </div>
             <div class="card-actions" style="border-top:none;padding-top:0;">
@@ -2329,7 +2465,7 @@
               <button class="btn ${isQuestionarioRespondido(p) ? "btn-primary" : "btn-danger"} btn-sm" onclick="imprimirTermo(${idx})">
                 <i class="fas fa-print"></i> ${isQuestionarioRespondido(p) ? "Termo A4" : "Imprimir Termo A4"}
               </button>
-              ${waHref ? `
+              ${telWa ? `
                 <button type="button" class="btn btn-wa btn-sm" onclick="abrirWhatsAppConviteCadastro(${idx})">
                   <i class="fab fa-whatsapp"></i> Convidar WA
                 </button>
@@ -2339,9 +2475,11 @@
         `;
       }).join("");
 
-      filtrados.forEach(({ idx }) => {
+      filtrados.forEach(({ p, idx }) => {
         const selCard = document.getElementById(`cadEventoCard_${idx}`);
-        if (selCard) selCard.value = eventoAlvoPadrao;
+        const chaveCard = chavePessoaGlobal(p);
+        const eventoCardAtual = (STATE.eventoCardSelecionadoPorPessoa && STATE.eventoCardSelecionadoPorPessoa[chaveCard]) || eventoAlvoPadrao;
+        if (selCard) selCard.value = eventoCardAtual;
       });
     }
 
@@ -2351,10 +2489,14 @@
       const slot = document.getElementById(`cadActionSlot_${idx}`);
       if (!p || !selCard || !slot) return;
       const eventoId = selCard.value;
-      const cpfLimpo = String(p.CPF || "").replace(/\D/g, "");
+      const chaveCard = chavePessoaGlobal(p);
+      if (chaveCard) {
+        STATE.eventoCardSelecionadoPorPessoa[chaveCard] = eventoId;
+      }
+      const cpfLimpo = normalizarCpfArmazenado(p.CPF);
       const listaEv = STATE.inscritosPorEvento[eventoId] || [];
       const insc = cpfLimpo.length === 11
-        ? listaEv.find(item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo)
+        ? listaEv.find(item => normalizarCpfArmazenado(item.CPF) === cpfLimpo)
         : null;
       if (insc) {
         slot.innerHTML = `
@@ -2381,15 +2523,15 @@
     function abrirWhatsAppConviteCadastro(idx) {
       const p = STATE.cadastros[idx];
       if (!p) return;
-      const tel = (p.Telefone || "").toString().replace(/\D/g, "");
-      if (tel.length !== 10 && tel.length !== 11) {
+      const tel = normalizarTelefoneWa(p.Telefone);
+      if (!tel) {
         mostrarToast("Telefone inválido para WhatsApp.");
         return;
       }
       const eventoId = getEventoSelecionadoCadastro(idx);
       const template = getWaMensagens().convite || WA_MENSAGENS_PADRAO.convite;
       const msg = renderizarTemplateWa(template, p, eventoId);
-      window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
     async function cadastrarAutomaticoNoEvento(idx) {
@@ -2398,8 +2540,8 @@
 
       const eventoId = getEventoSelecionadoCadastro(idx);
       const cfg = (STATE.eventosConfig && STATE.eventosConfig[eventoId]) || EVENTOS_PADRAO[eventoId] || {};
-      const cpfFormatado = String(p.CPF || "").trim();
-      const cpfLimpo = cpfFormatado.replace(/\D/g, "");
+      const cpfLimpo = normalizarCpfArmazenado(p.CPF);
+      const cpfFormatado = cpfLimpo.length === 11 ? formatarCpfInput(cpfLimpo) : String(p.CPF || "").trim();
 
       if (cpfLimpo.length !== 11) {
         alert("Este cadastro não possui um CPF válido com 11 dígitos.");
@@ -2407,7 +2549,7 @@
       }
 
       const jaNaLista = (STATE.inscritosPorEvento[eventoId] || []).find(
-        item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo
+        item => normalizarCpfArmazenado(item.CPF) === cpfLimpo
       );
       if (jaNaLista) {
         alert(`${p.NomeCompleto} já está inscrito(a) em ${eventoId} (Status: ${jaNaLista.Status || "Confirmado"}).`);
@@ -2433,7 +2575,7 @@
         }
 
         const ayaVal = String(p.Ayahuasca || "").trim().toLowerCase();
-        const jaConsagrei = (!ayaVal || ayaVal === "não" || ayaVal === "nao") ? "Não" : "Sim";
+        const jaConsagrei = (!ayaVal || ayaVal === "não" || ayaVal === "nao" || ayaVal === "nunca") ? "Não" : "Sim";
         const primeiraVez = jaConsagrei === "Sim" ? "Não" : "Sim";
 
         const params = new URLSearchParams();
@@ -2450,22 +2592,44 @@
         params.append("PrimeiraVez", primeiraVez);
 
         let ehEspera = false;
+        let erroExplicitoSrv = false;
         try {
           const resp = await fetch(APP_CONFIG.SCRIPT_CADASTRO_EVENTO_URL, { method: "POST", body: params });
           const txt = await resp.text();
-          ehEspera = !!(txt && /espera/i.test(txt));
+          const parsed = interpretarRespostaPost(resp, txt);
+          if (!parsed.ok) {
+            erroExplicitoSrv = true;
+            throw new Error(parsed.error || "Erro retornado pelo servidor.");
+          }
+          ehEspera = !!(parsed.text && /espera/i.test(parsed.text));
         } catch (errPost) {
+          if (erroExplicitoSrv) throw errPost;
           await new Promise(r => setTimeout(r, 700));
           const checkPos = await verificarInscricaoEventoPorCpf(eventoId, cpfLimpo);
           if (!checkPos.jaInscrito) throw errPost;
           ehEspera = /espera/i.test(checkPos.status || "");
         }
 
+        try {
+          const vistos = JSON.parse(localStorage.getItem(LS_VISTOS) || "{}");
+          if (Array.isArray(vistos[eventoId])) {
+            vistos[eventoId].push(`${chavePessoa(eventoId, p)}::`);
+            localStorage.setItem(LS_VISTOS, JSON.stringify(vistos));
+          }
+        } catch (_) {}
+
         await atualizarTudo(true);
 
+        // Atualiza LS_VISTOS exato com o registro retornado e evita alerta sonoro do próprio admin
         const inserido = (STATE.inscritosPorEvento[eventoId] || []).find(
-          item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo
+          item => normalizarCpfArmazenado(item.CPF) === cpfLimpo
         );
+        if (inserido) {
+          STATE.alertasPendentes = STATE.alertasPendentes.filter(
+            a => !(a.eventoId === eventoId && chavePessoa(eventoId, a.pessoa) === chavePessoa(eventoId, inserido))
+          );
+          renderizarAlertas();
+        }
         const statusReal = (inserido && inserido.Status) || (ehEspera ? "Lista de Espera" : "Confirmado");
         const entrouEspera = /espera/i.test(statusReal);
 
@@ -2488,6 +2652,7 @@
 
         mostrarToast(`${p.NomeCompleto} inserido(a) em ${eventoId} (${statusReal})!`);
       } catch (err) {
+        mostrarToast("❌ Erro ao inserir: " + err.message);
         alert("Erro ao cadastrar automaticamente: " + err.message);
         if (btn) {
           btn.disabled = false;
@@ -2548,35 +2713,57 @@
       if (!raw || raw === "-") return res;
       res.bruto = raw;
 
-      const cepMatch = raw.match(/CEP:\s*([0-9]{5}-?[0-9]{3})/i) || raw.match(/\b([0-9]{5}-[0-9]{3})\b/);
-      if (cepMatch) res.cep = cepMatch[1];
+      let restante = raw;
 
-      const bairroMatch = raw.match(/Bairro:\s*([^-]+?)(?=\s*-\s*(?:[^-]+?\/[A-Z]{2}|CEP:)|$)/i);
-      if (bairroMatch) res.bairro = bairroMatch[1].trim();
-
-      const compMatch = raw.match(/Compl\.?:\s*([^-]+?)(?=\s*-\s*(?:Bairro:|CEP:|[^-]+?\/[A-Z]{2})|$)/i);
-      if (compMatch) res.complemento = compMatch[1].trim();
-
-      const cidEstMatch = raw.match(/(?:^|\s-\s)([^-\n/]+?)\/([A-Z]{2})(?=\s*(?:-|$))/);
-      if (cidEstMatch) {
-        res.cidade = cidEstMatch[1].trim();
-        res.estado = cidEstMatch[2].trim();
+      const cepMatch = restante.match(/(?:\s*-\s*)?CEP:\s*([0-9]{5}-?[0-9]{3})\s*$/i);
+      if (cepMatch) {
+        res.cep = cepMatch[1];
+        restante = restante.slice(0, cepMatch.index).trim();
+      } else {
+        const cepSolto = raw.match(/\b([0-9]{5}-[0-9]{3})\b/);
+        if (cepSolto) res.cep = cepSolto[1];
       }
 
-      const semMarcadores = raw
-        .replace(/\s*-\s*Compl\.?:.*$/i, "")
-        .replace(/\s*-\s*Bairro:.*$/i, "")
-        .replace(/\s*-\s*CEP:.*$/i, "")
-        .replace(/\s*-\s*[^-\n/]+\/[A-Z]{2}.*$/i, "")
-        .trim();
+      const cidEstMatch = restante.match(/(?:^|\s-\s)(.+?)\/([A-Z]{2})\s*$/);
+      if (cidEstMatch) {
+        let candCidade = cidEstMatch[1].trim();
+        // Se houver outro marcador antes (ex: Bairro: X - Cidade/UF), pega apenas após o último " - " depois de Bairro:/Compl.:
+        if (/Bairro:\s*/i.test(candCidade) || /Compl\.?:\s*/i.test(candCidade)) {
+          const ultimoSep = candCidade.lastIndexOf(" - ");
+          if (ultimoSep >= 0) {
+            candCidade = candCidade.slice(ultimoSep + 3).trim();
+          }
+        }
+        const uf = cidEstMatch[2].trim();
+        res.cidade = candCidade;
+        res.estado = uf;
+        const idxCidadeToken = restante.lastIndexOf(candCidade + "/" + uf);
+        if (idxCidadeToken >= 0) {
+          restante = restante.slice(0, idxCidadeToken).replace(/\s*-\s*$/, "").trim();
+        }
+      }
 
-      const numMatch = semMarcadores.match(/^(.+?),\s*n[º°o.]?\s*([^\s,-]+.*)$/i) ||
-                       semMarcadores.match(/^(.+?),\s*(\d+[A-Za-z0-9/-]*)\b/);
+      const idxBairro = restante.search(/(?:^|\s-\s)Bairro:\s*/i);
+      if (idxBairro >= 0) {
+        const sub = restante.slice(idxBairro).replace(/^(?:\s*-\s*)?Bairro:\s*/i, "");
+        res.bairro = sub.trim();
+        restante = restante.slice(0, idxBairro).replace(/\s*-\s*$/, "").trim();
+      }
+
+      const idxComp = restante.search(/(?:^|\s-\s)Compl\.?:\s*/i);
+      if (idxComp >= 0) {
+        const sub = restante.slice(idxComp).replace(/^(?:\s*-\s*)?Compl\.?:\s*/i, "");
+        res.complemento = sub.trim();
+        restante = restante.slice(0, idxComp).replace(/\s*-\s*$/, "").trim();
+      }
+
+      const numMatch = restante.match(/^(.+?),\s*n[º°o.]?\s*([^\s,-]+.*)$/i) ||
+                       restante.match(/^(.+?),\s*(\d+[A-Za-z0-9/-]*)\b/);
       if (numMatch) {
         res.rua = numMatch[1].trim();
         res.numero = numMatch[2].trim();
-      } else if (semMarcadores) {
-        res.rua = semMarcadores;
+      } else if (restante) {
+        res.rua = restante;
       }
 
       return res;
@@ -2587,14 +2774,14 @@
       if (!insc) return;
       if (STATE.cadastros.length === 0 && getAdminApiUrl()) {
         try {
-          const resp = await fetch(
-            `${getAdminApiUrl()}?acao=listarCadastros&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
-          );
-          const json = await resp.json();
-          if (json && json.ok && Array.isArray(json.dados)) {
-            STATE.cadastros = json.dados.sort((a, b) =>
-              (a.NomeCompleto || "").localeCompare(b.NomeCompleto || "")
-            );
+          const resp = await fetch(montarAdminGetUrl("listarCadastros", { user: STATE.user, pass: STATE.pass }));
+          if (resp.ok) {
+            const json = await resp.json();
+            if (json && json.ok && Array.isArray(json.dados)) {
+              STATE.cadastros = json.dados.sort((a, b) =>
+                (a.NomeCompleto || "").localeCompare(b.NomeCompleto || "")
+              );
+            }
           }
         } catch (_) {}
       }
@@ -2678,7 +2865,16 @@
             .a4-page.last-page {
               page-break-after: auto;
               break-after: auto;
+              padding: 8.5mm 13mm;
             }
+            .last-page .doc-header { margin-bottom: 5px; padding-bottom: 4px; }
+            .last-page .sec-title { margin: 6px 0 4px; padding: 3px 8px; }
+            .last-page .termo-titulo { margin: 5px 0; padding: 4px 0; font-size: 10.5pt; }
+            .last-page .termo-texto p { font-size: 8.45pt; line-height: 1.3; margin-bottom: 4px; }
+            .last-page .aceites-grid { margin: 4px 0; padding: 4px 8px; font-size: 8.1pt; }
+            .last-page .menor-gestante-box { margin-top: 4px; padding: 5px 7px; font-size: 8pt; line-height: 1.28; }
+            .last-page .assinaturas { margin-top: 6px; font-size: 8.5pt; }
+            .last-page .assinatura-box .linha { margin-top: 18px; padding-top: 3px; }
             .doc-header {
               display: flex;
               justify-content: space-between;
@@ -3172,8 +3368,12 @@
     }
 
     function exportarCadastrosExcel() {
-      if (!STATE.cadastros.length) return mostrarToast("Nenhum dado para exportar.");
-      const limpos = STATE.cadastros.map(({ _row, ...resto }) => resto);
+      const filtrados = getCadastrosFiltrados().map(({ p }) => p);
+      if (!filtrados.length) return mostrarToast("Nenhum dado para exportar.");
+      if (typeof XLSX === "undefined") {
+        return mostrarToast("Biblioteca Excel indisponível offline. Recarregue com internet.");
+      }
+      const limpos = filtrados.map(({ _row, ...resto }) => resto);
       const ws = XLSX.utils.json_to_sheet(limpos);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Cadastros");
@@ -3181,14 +3381,18 @@
     }
 
     function exportarCadastrosPDF() {
-      if (!STATE.cadastros.length) return mostrarToast("Nenhum dado para exportar.");
+      const filtrados = getCadastrosFiltrados().map(({ p }) => p);
+      if (!filtrados.length) return mostrarToast("Nenhum dado para exportar.");
+      if (typeof html2pdf === "undefined") {
+        return mostrarToast("Biblioteca PDF indisponível offline. Recarregue com internet.");
+      }
       const el = document.createElement("div");
       el.innerHTML = `
         <h2 style="font-family:Arial;color:#2E8B57;">Cadastros - Mistério da Jibóia</h2>
         <table border="1" cellspacing="0" cellpadding="6" style="width:100%;font-family:Arial;font-size:11px;border-collapse:collapse;">
           <thead><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>E-mail</th><th>Ayahuasca</th></tr></thead>
           <tbody>
-            ${STATE.cadastros.map(p => `
+            ${filtrados.map(p => `
               <tr>
                 <td>${escapeHtml(p.NomeCompleto || "")}</td>
                 <td>${escapeHtml(p.CPF || "")}</td>

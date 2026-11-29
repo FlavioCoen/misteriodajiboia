@@ -148,21 +148,89 @@ function formatarDataBr(data) {
 
 const LS_EVENTOS_LOCAL = "mj_eventos_config_local_v1";
 
+function clonarObjetoSeguro(obj) {
+  if (!obj || typeof obj !== "object") return {};
+  try {
+    return JSON.parse(JSON.stringify(obj));
+  } catch (_) {
+    return Object.assign({}, obj);
+  }
+}
+
+function normalizarCpfArmazenado(valor) {
+  const digits = String(valor || "").replace(/\D/g, "");
+  if (digits.length >= 9 && digits.length <= 11) {
+    return digits.padStart(11, "0");
+  }
+  return digits;
+}
+
+function normalizarTelefoneWa(valor) {
+  const digits = String(valor || "").replace(/\D/g, "");
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) {
+    return digits;
+  }
+  if (digits.length === 10 || digits.length === 11) {
+    return "55" + digits;
+  }
+  return "";
+}
+
+function interpretarRespostaPost(resp, texto) {
+  const rawText = String(texto === null || texto === undefined ? "" : texto);
+  const trimmed = rawText.trim();
+
+  if (trimmed) {
+    try {
+      const json = JSON.parse(trimmed);
+      if (json && typeof json === "object") {
+        if (json.ok === false) {
+          return { ok: false, error: json.error || "Erro retornado pelo servidor." };
+        }
+        if (resp && !resp.ok) {
+          return { ok: false, error: json.error || trimmed || ("Erro HTTP " + resp.status) };
+        }
+        return { ok: true, text: rawText, json };
+      }
+    } catch (_) {}
+  }
+
+  if (
+    /^<!doctype|^<html/i.test(trimmed) ||
+    /^\s*(erro|error|falha)\b/i.test(trimmed) ||
+    /\berro\s*:/i.test(trimmed)
+  ) {
+    return { ok: false, error: trimmed || "Erro ao gravar dados." };
+  }
+
+  if (!resp || !resp.ok) {
+    return { ok: false, error: trimmed || ("Erro HTTP " + (resp ? resp.status : "desconhecido")) };
+  }
+
+  return { ok: true, text: rawText };
+}
+
+function formatarValorReais(valor, fallback = "") {
+  const txt = String(valor || "").trim();
+  if (!txt) return fallback;
+  return /^r\$/i.test(txt) ? txt : `R$ ${txt}`;
+}
+
 function mesclarMapaEventos(base, origem) {
   if (!origem || typeof origem !== "object") return base;
   Object.keys(base).forEach(key => {
-    if (origem[key]) {
+    if (!key.startsWith("_") && origem[key] && typeof origem[key] === "object") {
       base[key] = Object.assign({}, base[key], origem[key]);
     }
   });
   if (origem._waMensagens && typeof origem._waMensagens === "object") {
-    base._waMensagens = Object.assign({}, origem._waMensagens);
+    base._waMensagens = clonarObjetoSeguro(origem._waMensagens);
   }
   if (origem._excecoes && typeof origem._excecoes === "object") {
-    base._excecoes = Object.assign({}, origem._excecoes);
+    base._excecoes = clonarObjetoSeguro(origem._excecoes);
   }
   if (origem._questionarios && typeof origem._questionarios === "object") {
-    base._questionarios = Object.assign({}, origem._questionarios);
+    base._questionarios = clonarObjetoSeguro(origem._questionarios);
   }
   return base;
 }
@@ -172,37 +240,36 @@ function salvarEventosConfigLocal(configObj) {
 }
 
 async function carregarEventosMesclados() {
-  const base = JSON.parse(JSON.stringify(EVENTOS_PADRAO));
-  const apiUrl = getAdminApiUrl();
+  let resultado = JSON.parse(JSON.stringify(EVENTOS_PADRAO));
+  try {
+    const localRaw = localStorage.getItem(LS_EVENTOS_LOCAL);
+    if (localRaw) {
+      resultado = mesclarMapaEventos(resultado, JSON.parse(localRaw));
+    }
+  } catch (_) {}
 
+  const apiUrl = getAdminApiUrl();
   if (!apiUrl) {
-    try {
-      const localRaw = localStorage.getItem(LS_EVENTOS_LOCAL);
-      if (localRaw) return mesclarMapaEventos(base, JSON.parse(localRaw));
-    } catch (_) {}
-    return base;
+    return resultado;
   }
 
   try {
     const sep = apiUrl.includes("?") ? "&" : "?";
     const resp = await fetch(`${apiUrl}${sep}acao=getEventosConfig&t=${Date.now()}`);
+    if (!resp.ok) throw new Error("Erro HTTP " + resp.status);
     const json = await resp.json();
-    if (json && json.ok && json.config) {
+    if (json && json.ok && json.config && typeof json.config === "object") {
       salvarEventosConfigLocal(json.config);
-      return mesclarMapaEventos(base, json.config);
+      return mesclarMapaEventos(resultado, json.config);
     }
   } catch (err) {
     console.warn("Erro ao buscar eventos remotos, usando fallback:", err.message);
-    try {
-      const localRaw = localStorage.getItem(LS_EVENTOS_LOCAL);
-      if (localRaw) return mesclarMapaEventos(base, JSON.parse(localRaw));
-    } catch (_) {}
   }
-  return base;
+  return resultado;
 }
 
 async function verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo) {
-  const cpfAlvo = String(cpfLimpo || "").replace(/\D/g, "");
+  const cpfAlvo = normalizarCpfArmazenado(cpfLimpo);
   if (!eventoNome || cpfAlvo.length !== 11) return { jaInscrito: false };
 
   const apiUrl = getAdminApiUrl();
@@ -231,7 +298,7 @@ async function verificarInscricaoEventoPorCpf(eventoNome, cpfLimpo) {
       const lista = await resp.json();
       if (Array.isArray(lista)) {
         const encontrado = lista.find(item => {
-          const itemCpf = String(item.CPF || item.cpf || "").replace(/\D/g, "");
+          const itemCpf = normalizarCpfArmazenado(item.CPF || item.cpf || "");
           return itemCpf === cpfAlvo;
         });
         if (encontrado) {

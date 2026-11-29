@@ -5,7 +5,7 @@
   <title>Instituto Xamânico Mistério da Jibóia</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="config.js?v=20261129a"></script>
+  <script src="config.js?v=20261129g"></script>
 
   <style>
     :root {
@@ -209,8 +209,7 @@
                 </div>
                 <div class="contribution-details">
                   <span class="highlight">Pix: ${escapeHtml(ev.pix)}</span><br>
-                  <b>${escapeHtml(ev.favorecido)}</b><br>
-                  <span class="highlight">${escapeHtml(ev.observacaoPix || "(Enviar comprovante)")}</span>
+                  <b>${escapeHtml(ev.favorecido)}</b>${ev.observacaoPix ? `<br><span class="highlight">${escapeHtml(ev.observacaoPix)}</span>` : ""}
                 </div>
               </div>
 
@@ -235,7 +234,7 @@
                 <li><b>Venha com roupa leve de cor clara</b></li>
               </ul>
 
-              <a href="${escapeHtml(ev.pagina)}" class="btn ${ativo ? "btn-primary" : "btn-disabled"}">
+              <a data-pagina="${escapeHtml(ev.pagina)}" data-ativo="${ativo ? "1" : "0"}" ${ativo ? `href="${escapeHtml(ev.pagina)}"` : `aria-disabled="true" tabindex="-1"`} class="btn ${ativo ? "btn-primary" : "btn-disabled"}">
                 <i class="fas ${ativo ? "fa-sign-in-alt" : "fa-times-circle"}"></i>
                 ${ativo ? "Inscrever-se neste Evento" : "Evento Indisponível"}
               </a>
@@ -243,6 +242,19 @@
           </div>
         `;
       }).join("");
+
+      grid.querySelectorAll("a.btn").forEach(btn => {
+        const isAtivo = btn.dataset.ativo === "1";
+        if (isAtivo) {
+          btn.setAttribute("href", btn.dataset.pagina || "#");
+          btn.removeAttribute("aria-disabled");
+          btn.removeAttribute("tabindex");
+        } else {
+          btn.removeAttribute("href");
+          btn.setAttribute("aria-disabled", "true");
+          btn.setAttribute("tabindex", "-1");
+        }
+      });
     }
 
     document.getElementById("eventsGrid").innerHTML = `
