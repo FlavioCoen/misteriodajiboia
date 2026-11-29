@@ -924,7 +924,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.8</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.9</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -1013,7 +1013,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.8";
+    const APP_VERSION = "2026.11.29.9";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1520,8 +1520,43 @@
       }
     }
 
-    function atualizarNomesSelectEventos() {
+    function construirOpcoesEventosCadastro(selecionadoAtual) {
       const ordem = ["Evento1", "Evento2", "Evento3", "Evento4"];
+      const abertos = [];
+      const fechados = [];
+
+      ordem.forEach(id => {
+        const cfg = (STATE.eventosConfig && STATE.eventosConfig[id]) || EVENTOS_PADRAO[id];
+        if (!cfg) return;
+        if (cfg.ativo) abertos.push({ id, cfg });
+        else fechados.push({ id, cfg });
+      });
+
+      let html = "";
+      if (abertos.length > 0) {
+        html += `<optgroup label="✅ Eventos Abertos (${abertos.length})">`;
+        abertos.forEach(({ id, cfg }) => {
+          const dataTxt = cfg.data ? ` • ${cfg.data}` : "";
+          html += `<option value="${id}">${escapeHtml(id)} — ${escapeHtml(cfg.titulo || id)}${escapeHtml(dataTxt)}</option>`;
+        });
+        html += "</optgroup>";
+      }
+      if (fechados.length > 0) {
+        html += `<optgroup label="🔒 Eventos Fechados (${fechados.length})">`;
+        fechados.forEach(({ id, cfg }) => {
+          html += `<option value="${id}">${escapeHtml(id)} — ${escapeHtml(cfg.titulo || id)} (Fechado)</option>`;
+        });
+        html += "</optgroup>";
+      }
+
+      const defaultId = (ordem.includes(selecionadoAtual) && (abertos.some(a => a.id === selecionadoAtual) || abertos.length === 0))
+        ? selecionadoAtual
+        : (abertos[0] ? abertos[0].id : "Evento1");
+
+      return { html, defaultId };
+    }
+
+    function atualizarNomesSelectEventos() {
       const selects = [
         document.getElementById("selectEvento"),
         document.getElementById("editEventoId")
@@ -1538,43 +1573,10 @@
 
       const selRapido = document.getElementById("selectEventoCadastroRapido");
       if (selRapido) {
-        const valorAtual = selRapido.value;
-        const abertos = [];
-        const fechados = [];
-        ordem.forEach(id => {
-          const cfg = (STATE.eventosConfig && STATE.eventosConfig[id]) || EVENTOS_PADRAO[id];
-          if (!cfg) return;
-          if (cfg.ativo) abertos.push({ id, cfg });
-          else fechados.push({ id, cfg });
-        });
-
-        let html = "";
-        if (abertos.length > 0) {
-          html += `<optgroup label="✅ Eventos Abertos (${abertos.length})">`;
-          abertos.forEach(({ id, cfg }) => {
-            const dataTxt = cfg.data ? ` • ${cfg.data}` : "";
-            html += `<option value="${id}">${escapeHtml(id)} — ${escapeHtml(cfg.titulo || id)}${escapeHtml(dataTxt)}</option>`;
-          });
-          html += "</optgroup>";
-        }
-        if (fechados.length > 0) {
-          html += `<optgroup label="🔒 Eventos Fechados (${fechados.length})">`;
-          fechados.forEach(({ id, cfg }) => {
-            html += `<option value="${id}">${escapeHtml(id)} — ${escapeHtml(cfg.titulo || id)} (Fechado)</option>`;
-          });
-          html += "</optgroup>";
-        }
-
+        const { html, defaultId } = construirOpcoesEventosCadastro(selRapido.value);
         if (html) {
           selRapido.innerHTML = html;
-          const aindaExiste = ordem.includes(valorAtual) && (
-            abertos.some(a => a.id === valorAtual) || abertos.length === 0
-          );
-          if (aindaExiste) {
-            selRapido.value = valorAtual;
-          } else if (abertos.length > 0) {
-            selRapido.value = abertos[0].id;
-          }
+          selRapido.value = defaultId;
         }
       }
     }
@@ -2089,10 +2091,30 @@
         return;
       }
 
-      const apiConectada = !!getAdminApiUrl();
       const selRapido = document.getElementById("selectEventoCadastroRapido");
-      const eventoAlvo = selRapido ? selRapido.value : "Evento1";
-      const listaEventoAlvo = STATE.inscritosPorEvento[eventoAlvo] || [];
+      const { html: opcoesEventosHtml, defaultId: eventoAlvoPadrao } = construirOpcoesEventosCadastro(
+        selRapido ? selRapido.value : "Evento1"
+      );
+
+      function renderizarBotaoInserirCard(idx, p, eventoId) {
+        const cpfLimpo = String(p.CPF || "").replace(/\D/g, "");
+        const listaEv = STATE.inscritosPorEvento[eventoId] || [];
+        const insc = cpfLimpo.length === 11
+          ? listaEv.find(item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo)
+          : null;
+        if (insc) {
+          return `
+            <button class="btn btn-outline btn-sm" disabled>
+              <i class="fas fa-check"></i> Já no ${escapeHtml(eventoId)}
+            </button>
+          `;
+        }
+        return `
+          <button class="btn btn-wa btn-sm" id="btnCadAuto_${idx}" onclick="cadastrarAutomaticoNoEvento(${idx})">
+            <i class="fas fa-user-plus"></i> Inserir
+          </button>
+        `;
+      }
 
       container.innerHTML = filtrados.map(({ p, idx }) => {
         const telLimpo = (p.Telefone || "").toString().replace(/\D/g, "");
@@ -2100,9 +2122,15 @@
           ? `https://wa.me/55${telLimpo}`
           : "";
         const cpfLimpo = String(p.CPF || "").replace(/\D/g, "");
-        const inscExistente = cpfLimpo.length === 11
-          ? listaEventoAlvo.find(item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo)
-          : null;
+        const badgesInscricoes = ["Evento1", "Evento2", "Evento3", "Evento4"].map(evId => {
+          if (cpfLimpo.length !== 11) return "";
+          const achado = (STATE.inscritosPorEvento[evId] || []).find(
+            item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo
+          );
+          if (!achado) return "";
+          const isEsp = (achado.Status || "").toLowerCase().includes("espera");
+          return `<span class="badge ${isEsp ? "espera" : "avisado"}">${escapeHtml(evId)}: ${escapeHtml(achado.Status || "Confirmado")}</span>`;
+        }).join("");
 
         return `
           <div class="person-card">
@@ -2113,27 +2141,22 @@
               </div>
               <div class="badges">
                 <span class="badge">${escapeHtml(p.Ayahuasca || "Não inf.")}</span>
-                ${inscExistente ? `
-                  <span class="badge ${(inscExistente.Status || "").toLowerCase().includes("espera") ? "espera" : "avisado"}">
-                    ${escapeHtml(eventoAlvo)}: ${escapeHtml(inscExistente.Status || "Confirmado")}
-                  </span>
-                ` : ""}
+                ${badgesInscricoes}
               </div>
             </div>
             <div class="person-meta">
               <span><i class="fas fa-id-card"></i> CPF: ${escapeHtml(p.CPF || "-")} | RG: ${escapeHtml(p.RG || "-")}</span>
               <span><i class="fas fa-phone"></i> ${escapeHtml(p.Telefone || "-")}</span>
             </div>
-            <div class="card-actions">
-              ${inscExistente ? `
-                <button class="btn btn-outline btn-sm" disabled>
-                  <i class="fas fa-check"></i> Já no ${escapeHtml(eventoAlvo)}
-                </button>
-              ` : `
-                <button class="btn btn-wa btn-sm" id="btnCadAuto_${idx}" onclick="cadastrarAutomaticoNoEvento(${idx})">
-                  <i class="fas fa-user-plus"></i> Inserir em ${escapeHtml(eventoAlvo)}
-                </button>
-              `}
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding-top:8px;border-top:1px solid var(--border);">
+              <select id="cadEventoCard_${idx}" class="input" style="flex:1;min-width:190px;padding:7px 10px;font-size:0.85rem;" onchange="onChangeEventoCardCadastro(${idx})">
+                ${opcoesEventosHtml}
+              </select>
+              <span id="cadActionSlot_${idx}">
+                ${renderizarBotaoInserirCard(idx, p, eventoAlvoPadrao)}
+              </span>
+            </div>
+            <div class="card-actions" style="border-top:none;padding-top:0;">
               <button class="btn btn-outline btn-sm" onclick="verFichaCadastro(${idx})">
                 <i class="fas fa-eye"></i> Ficha
               </button>
@@ -2149,6 +2172,44 @@
           </div>
         `;
       }).join("");
+
+      filtrados.forEach(({ idx }) => {
+        const selCard = document.getElementById(`cadEventoCard_${idx}`);
+        if (selCard) selCard.value = eventoAlvoPadrao;
+      });
+    }
+
+    function onChangeEventoCardCadastro(idx) {
+      const p = STATE.cadastros[idx];
+      const selCard = document.getElementById(`cadEventoCard_${idx}`);
+      const slot = document.getElementById(`cadActionSlot_${idx}`);
+      if (!p || !selCard || !slot) return;
+      const eventoId = selCard.value;
+      const cpfLimpo = String(p.CPF || "").replace(/\D/g, "");
+      const listaEv = STATE.inscritosPorEvento[eventoId] || [];
+      const insc = cpfLimpo.length === 11
+        ? listaEv.find(item => String(item.CPF || "").replace(/\D/g, "") === cpfLimpo)
+        : null;
+      if (insc) {
+        slot.innerHTML = `
+          <button class="btn btn-outline btn-sm" disabled>
+            <i class="fas fa-check"></i> Já no ${escapeHtml(eventoId)}
+          </button>
+        `;
+      } else {
+        slot.innerHTML = `
+          <button class="btn btn-wa btn-sm" id="btnCadAuto_${idx}" onclick="cadastrarAutomaticoNoEvento(${idx})">
+            <i class="fas fa-user-plus"></i> Inserir
+          </button>
+        `;
+      }
+    }
+
+    function getEventoSelecionadoCadastro(idx) {
+      const selCard = document.getElementById(`cadEventoCard_${idx}`);
+      if (selCard && selCard.value) return selCard.value;
+      const selRapido = document.getElementById("selectEventoCadastroRapido");
+      return (selRapido && selRapido.value) || "Evento1";
     }
 
     function abrirWhatsAppConviteCadastro(idx) {
@@ -2159,8 +2220,7 @@
         mostrarToast("Telefone inválido para WhatsApp.");
         return;
       }
-      const selRapido = document.getElementById("selectEventoCadastroRapido");
-      const eventoId = selRapido ? selRapido.value : "Evento1";
+      const eventoId = getEventoSelecionadoCadastro(idx);
       const template = getWaMensagens().convite || WA_MENSAGENS_PADRAO.convite;
       const msg = renderizarTemplateWa(template, p, eventoId);
       window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`, "_blank");
@@ -2170,8 +2230,7 @@
       const p = STATE.cadastros[idx];
       if (!p) return;
 
-      const selRapido = document.getElementById("selectEventoCadastroRapido");
-      const eventoId = selRapido ? selRapido.value : "Evento1";
+      const eventoId = getEventoSelecionadoCadastro(idx);
       const cfg = (STATE.eventosConfig && STATE.eventosConfig[eventoId]) || EVENTOS_PADRAO[eventoId] || {};
       const cpfFormatado = String(p.CPF || "").trim();
       const cpfLimpo = cpfFormatado.replace(/\D/g, "");
@@ -2266,7 +2325,7 @@
         alert("Erro ao cadastrar automaticamente: " + err.message);
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = `<i class="fas fa-user-plus"></i> Inserir em ${escapeHtml(eventoId)}`;
+          btn.innerHTML = `<i class="fas fa-user-plus"></i> Inserir`;
         }
       }
     }
