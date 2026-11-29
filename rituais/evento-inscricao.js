@@ -255,27 +255,25 @@ function inicializarPaginaEvento(eventoNome) {
 
     btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
 
-    const formData = new FormData();
-    formData.append("acao", "evento");
-    formData.append("evento", eventoNome);
-    formData.append("sheetName", eventoNome);
-    formData.append("NomeCompleto", document.getElementById("nome").value || "");
-    formData.append("CPF", document.getElementById("cpf").value || "");
-    formData.append("RG", document.getElementById("rg").value || "");
-    formData.append("Telefone", document.getElementById("telefone").value || "");
-    formData.append("Status", termo.checked ? termo.value : "");
+    const params = new URLSearchParams();
+    params.append("acao", "evento");
+    params.append("evento", eventoNome);
+    params.append("sheetName", eventoNome);
+    params.append("NomeCompleto", document.getElementById("nome").value || "");
+    params.append("CPF", document.getElementById("cpf").value || "");
+    params.append("RG", document.getElementById("rg").value || "");
+    params.append("Telefone", document.getElementById("telefone").value || "");
+    params.append("Status", termo.checked ? termo.value : "");
 
-    formData.append("CienteListaEspera", listaChk.checked ? listaChk.value : "Não");
-    formData.append("JaConsagrei", consagracao.value);
-    formData.append("PrimeiraVez", consagracao.value === "Sim" ? "Não" : "Sim");
+    params.append("CienteListaEspera", listaChk.checked ? listaChk.value : "Não");
+    params.append("JaConsagrei", consagracao.value);
+    params.append("PrimeiraVez", consagracao.value === "Sim" ? "Não" : "Sim");
 
-    try {
-      const resp = await fetch(scriptURL, { method: "POST", body: formData });
-      const txt = await resp.text();
-
-      if (txt && txt.toLowerCase().includes("lista de espera")) {
+    function exibirResultadoInscricao(ehEspera, statusTexto) {
+      if (ehEspera) {
         mensagem.innerHTML = `
           <div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">🎯 Inscrição registrada na Lista de Espera!</div>
+          <p style="margin-bottom:8px;"><strong>Status:</strong> ${escapeHtml(statusTexto || "Lista de Espera")}</p>
           <p style="margin-bottom:10px;">As vagas para <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> estão preenchidas no momento.</p>
           <p style="margin-bottom:14px;">Agradecemos muito pelo seu interesse e confiança! Caso haja desistência, avisaremos você pelo WhatsApp com antecedência. 🙏</p>
           <a href="evento.html" class="btn btn-primary" style="text-decoration:none;margin-top:8px;">
@@ -286,6 +284,7 @@ function inicializarPaginaEvento(eventoNome) {
         const valorMsg = formatarValorReais(configAtual.valor) || "R$ 60,00";
         mensagem.innerHTML = `
           <div style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">✅ Cadastro de participação realizado com sucesso!</div>
+          <p style="margin-bottom:8px;"><strong>Status:</strong> ${escapeHtml(statusTexto || "Confirmado")}</p>
           <p style="margin-bottom:10px;">Sua inscrição em <strong>${escapeHtml(configAtual.titulo || eventoNome)}</strong> foi concluída.</p>
           <p style="margin-bottom:10px;"><strong>Contribuição:</strong> ${escapeHtml(valorMsg)}<br><strong>Pix:</strong> ${escapeHtml(configAtual.pix || "")} (Enviar comprovante)</p>
           <p style="margin-bottom:14px;">🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.</p>
@@ -300,9 +299,26 @@ function inicializarPaginaEvento(eventoNome) {
       btnSubmit.classList.add("hidden");
       btnNovaInscricao.classList.add("hidden");
       mensagem.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    try {
+      const resp = await fetch(scriptURL, { method: "POST", body: params });
+      const txt = await resp.text();
+      const ehEspera = !!(txt && /espera/i.test(txt));
+      exibirResultadoInscricao(ehEspera, ehEspera ? "Lista de Espera" : "Confirmado");
     } catch (err) {
+      // O Apps Script pode retornar erro de leitura no redirect 302 mesmo após salvar na planilha
+      await new Promise(r => setTimeout(r, 600));
+      const checkPosErro = await verificarJaInscritoNoEvento(cpfLimpoSubmit);
+      if (checkPosErro.jaInscrito) {
+        const st = checkPosErro.status || "Confirmado";
+        const ehEspera = /espera/i.test(st);
+        exibirResultadoInscricao(ehEspera, st);
+        return;
+      }
+
       btnSubmit.classList.remove("hidden");
-    btnSubmit.disabled = false;
+      btnSubmit.disabled = false;
       btnSubmit.innerHTML = '<i class="fas fa-paper-plane"></i> Confirmar Inscrição';
       mensagem.textContent = "❌ Erro ao enviar: " + err.message;
       mensagem.className = "mensagem erro";

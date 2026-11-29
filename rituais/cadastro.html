@@ -404,16 +404,27 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
 
         const formData = new FormData(e.target);
         formData.set("cpf", cpfParaPlanilha);
+        const paramsCad = new URLSearchParams();
+        formData.forEach((v, k) => paramsCad.append(k, String(v)));
 
-        const resposta = await fetch(scriptURL, { method: "POST", body: formData });
-        const resultado = await resposta.text();
-
-        if (!resposta.ok) {
-          throw new Error(resultado || "Erro na requisição");
+        try {
+          const resposta = await fetch(scriptURL, { method: "POST", body: paramsCad });
+          const resultado = await resposta.text();
+          if (!resposta.ok) {
+            throw new Error(resultado || "Erro na requisição");
+          }
+        } catch (errCad) {
+          await new Promise(r => setTimeout(r, 600));
+          const verifCad = await fetch(`${scriptURL}?cpf=${encodeURIComponent(cpfParaPlanilha)}`);
+          const verifTxt = await verifCad.text();
+          if (!verifTxt.includes("DUPLICADO")) {
+            throw errCad;
+          }
         }
 
         // Se veio de um evento, já grava a inscrição automaticamente na sequência!
         let statusEventoMsg = "";
+        let statusEventoFinal = "Confirmado";
         let ehListaEspera = false;
         let erroEvento = false;
 
@@ -426,27 +437,46 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           const jaConsagrei = ayaVal === "Não" ? "Não" : "Sim";
           const primeiraVez = ayaVal === "Não" ? "Sim" : "Não";
 
-          const fdEvento = new FormData();
-          fdEvento.append("acao", "evento");
-          fdEvento.append("evento", eventoNome);
-          fdEvento.append("sheetName", eventoNome);
-          fdEvento.append("NomeCompleto", document.getElementById("nome").value.trim());
-          fdEvento.append("CPF", cpfFormatado);
-          fdEvento.append("RG", document.getElementById("rg").value.trim());
-          fdEvento.append("Telefone", document.getElementById("telefone").value.trim());
-          fdEvento.append("Status", "Confirmado");
-          fdEvento.append("CienteListaEspera", "Sim");
-          fdEvento.append("JaConsagrei", jaConsagrei);
-          fdEvento.append("PrimeiraVez", primeiraVez);
+          const paramsEv = new URLSearchParams();
+          paramsEv.append("acao", "evento");
+          paramsEv.append("evento", eventoNome);
+          paramsEv.append("sheetName", eventoNome);
+          paramsEv.append("NomeCompleto", document.getElementById("nome").value.trim());
+          paramsEv.append("CPF", cpfFormatado);
+          paramsEv.append("RG", document.getElementById("rg").value.trim());
+          paramsEv.append("Telefone", document.getElementById("telefone").value.trim());
+          paramsEv.append("Status", "Confirmado");
+          paramsEv.append("CienteListaEspera", "Sim");
+          paramsEv.append("JaConsagrei", jaConsagrei);
+          paramsEv.append("PrimeiraVez", primeiraVez);
 
           try {
-            const respEv = await fetch(scriptURL, { method: "POST", body: fdEvento });
+            const respEv = await fetch(scriptURL, { method: "POST", body: paramsEv });
             const txtEv = await respEv.text();
-            ehListaEspera = !!(txtEv && txtEv.toLowerCase().includes("lista de espera"));
+            ehListaEspera = !!(txtEv && /espera/i.test(txtEv));
+            statusEventoFinal = ehListaEspera ? "Lista de Espera" : "Confirmado";
             statusEventoMsg = txtEv;
           } catch (errEv) {
-            erroEvento = true;
-            statusEventoMsg = errEv.message;
+            let verificado = false;
+            const apiUrl = getAdminApiUrl();
+            if (apiUrl) {
+              try {
+                await new Promise(r => setTimeout(r, 600));
+                const rCheck = await fetch(
+                  `${apiUrl}?acao=verificarInscricaoEvento&sheet=${encodeURIComponent(eventoNome)}&cpf=${encodeURIComponent(cpfLimpo)}`
+                );
+                const jCheck = await rCheck.json();
+                if (jCheck && jCheck.ok && jCheck.jaInscrito) {
+                  verificado = true;
+                  statusEventoFinal = jCheck.status || "Confirmado";
+                  ehListaEspera = /espera/i.test(statusEventoFinal);
+                }
+              } catch (_) {}
+            }
+            if (!verificado) {
+              erroEvento = true;
+              statusEventoMsg = errEv.message;
+            }
           }
         }
 
@@ -485,6 +515,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           finalTitulo.style.color = "#92400E";
           finalTitulo.textContent = "🎯 Cadastro realizado + Você entrou na Lista de Espera!";
           finalTexto.textContent =
+            `Status: ${statusEventoFinal}\n\n` +
             `Seu cadastro foi salvo e sua participação em "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" está na Lista de Espera.\n\n` +
             `🙏 Gratidão pelo seu interesse e confiança! Caso surja uma vaga, entraremos em contato pelo seu WhatsApp.`;
           btnVoltar.onclick = () => { window.location.href = "evento.html"; };
@@ -493,6 +524,7 @@ No entanto, oferecemos a possibilidade de utilizar o valor pago como crédito pa
           const pixTxt = (eventoConfigAtual && eventoConfigAtual.pix) || "11 98375-5292";
           finalTitulo.textContent = "✅ Cadastro e Inscrição realizados com sucesso!";
           finalTexto.textContent =
+            `Status: ${statusEventoFinal}\n\n` +
             `Sua ficha e sua inscrição em "${eventoConfigAtual ? eventoConfigAtual.titulo : eventoNome}" foram concluídas com sucesso!\n\n` +
             `Contribuição: ${valorFmt}\nPix: ${pixTxt} (Enviar comprovante)\n\n` +
             `🙏 Gratidão pela confiança e por caminhar conosco! Esperamos você com alegria.`;
