@@ -814,18 +814,19 @@
       <!-- ABA 3: CADASTROS & TERMOS -->
       <section id="tab-cadastros" class="hidden">
         <div class="toolbar">
+          <div class="field" style="margin-bottom:10px;">
+            <label for="selectEventoCadastroRapido" style="color:var(--primary-dark);">
+              <i class="fas fa-calendar-check"></i> Evento selecionado (para Inserir ou Convidar no WA):
+            </label>
+            <select id="selectEventoCadastroRapido">
+              <option value="Evento1">Evento 1</option>
+              <option value="Evento2">Evento 2</option>
+              <option value="Evento3">Evento 3</option>
+              <option value="Evento4">Evento 4</option>
+            </select>
+          </div>
           <div class="toolbar-row">
-            <div>
-              <select id="selectEventoCadastroRapido">
-                <option value="Evento1">Evento 1</option>
-                <option value="Evento2">Evento 2</option>
-                <option value="Evento3">Evento 3</option>
-                <option value="Evento4">Evento 4</option>
-              </select>
-            </div>
-            <div>
-              <input id="buscaCadastros" class="input" type="search" placeholder="🔍 Buscar cadastrado por nome, CPF ou e-mail..." />
-            </div>
+            <input id="buscaCadastros" class="input" type="search" placeholder="🔍 Buscar cadastrado por nome, CPF ou e-mail..." />
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" onclick="exportarCadastrosExcel()">
@@ -848,7 +849,7 @@
         <div class="panel-card">
           <h2><i class="fab fa-whatsapp"></i> Mensagens de WhatsApp</h2>
           <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
-            Edite abaixo os 4 modelos de mensagens enviados pelos botões nos cards dos inscritos.
+            Edite abaixo os 5 modelos de mensagens enviados pelos botões do aplicativo.
           </p>
 
           <div class="notice-setup" style="display:block;margin-bottom:14px;">
@@ -890,6 +891,11 @@
             <textarea id="msgWaDesistencia" class="input" rows="6" placeholder="Mensagem enviada para quem está na fila de espera quando houver desistência..."></textarea>
           </div>
 
+          <div class="field">
+            <label for="msgWaConvite"><i class="fab fa-whatsapp" style="color:var(--wa);"></i> Mensagem: Convite para Ritual (Aba Cadastros)</label>
+            <textarea id="msgWaConvite" class="input" rows="6" placeholder="Mensagem enviada ao clicar em Convidar WA na aba Cadastros..."></textarea>
+          </div>
+
           <div style="display:grid;gap:8px;">
             <button type="button" id="btnSalvarMensagensWa" class="btn btn-primary btn-block" onclick="salvarMensagensWa()">
               <i class="fas fa-save"></i> Salvar Mensagens
@@ -918,7 +924,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.7</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.8</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -1007,7 +1013,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.7";
+    const APP_VERSION = "2026.11.29.8";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1038,7 +1044,13 @@
         "Olá {primeiro_nome}! Tudo bem? 🌸\n\n" +
         "Houve uma desistência para o nosso encontro *{evento}* no dia {data} e surgiu uma vaga!\n\n" +
         "Como você está na fila de espera, gostaria de saber se você gostaria de participar? 💚\n\n" +
-        "Se puder confirmar por aqui, já adiciono você como inscrita(o)! 🙏"
+        "Se puder confirmar por aqui, já adiciono você como inscrita(o)! 🙏",
+      convite:
+        "Olá {primeiro_nome}! Tudo bem? 🌸\n\n" +
+        "Estamos com inscrições abertas para o nosso próximo encontro *{evento}* no dia {data} (chegada às {chegada}).\n\n" +
+        "📍 Local: {local}\n" +
+        "💚 Contribuição: {valor}\n\n" +
+        "Gostaria de convidar você para participar conosco desse momento especial! Se quiser participar, me avise por aqui ou garanta sua vaga! 🙏"
     };
 
     let campoWaAtivo = null;
@@ -1183,8 +1195,13 @@
       document.querySelectorAll(".nav-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === nome);
       });
-      if (nome === "cadastros" && STATE.cadastros.length === 0) {
-        carregarCadastros();
+      if (nome === "cadastros") {
+        atualizarNomesSelectEventos();
+        if (STATE.cadastros.length === 0) {
+          carregarCadastros();
+        } else {
+          renderizarCadastros();
+        }
       }
       if (nome === "eventos") {
         renderizarResumoEventos();
@@ -1292,7 +1309,8 @@
         inscricao: remoto.inscricao || local.inscricao || WA_MENSAGENS_PADRAO.inscricao,
         lembrar: remoto.lembrar || local.lembrar || WA_MENSAGENS_PADRAO.lembrar,
         confirmar: remoto.confirmar || local.confirmar || WA_MENSAGENS_PADRAO.confirmar,
-        desistencia: remoto.desistencia || local.desistencia || WA_MENSAGENS_PADRAO.desistencia
+        desistencia: remoto.desistencia || local.desistencia || WA_MENSAGENS_PADRAO.desistencia,
+        convite: remoto.convite || local.convite || WA_MENSAGENS_PADRAO.convite
       };
     }
 
@@ -1302,13 +1320,15 @@
       const elLemb = document.getElementById("msgWaLembrar");
       const elConf = document.getElementById("msgWaConfirmar");
       const elDesist = document.getElementById("msgWaDesistencia");
+      const elConv = document.getElementById("msgWaConvite");
       if (elInsc) elInsc.value = msgs.inscricao;
       if (elLemb) elLemb.value = msgs.lembrar;
       if (elConf) elConf.value = msgs.confirmar;
       if (elDesist) elDesist.value = msgs.desistencia;
+      if (elConv) elConv.value = msgs.convite;
     }
 
-    ["msgWaInscricao", "msgWaLembrar", "msgWaConfirmar", "msgWaDesistencia"].forEach(id => {
+    ["msgWaInscricao", "msgWaLembrar", "msgWaConfirmar", "msgWaDesistencia", "msgWaConvite"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("focus", () => { campoWaAtivo = el; });
     });
@@ -1328,7 +1348,8 @@
         inscricao: document.getElementById("msgWaInscricao").value.trim() || WA_MENSAGENS_PADRAO.inscricao,
         lembrar: document.getElementById("msgWaLembrar").value.trim() || WA_MENSAGENS_PADRAO.lembrar,
         confirmar: document.getElementById("msgWaConfirmar").value.trim() || WA_MENSAGENS_PADRAO.confirmar,
-        desistencia: document.getElementById("msgWaDesistencia").value.trim() || WA_MENSAGENS_PADRAO.desistencia
+        desistencia: document.getElementById("msgWaDesistencia").value.trim() || WA_MENSAGENS_PADRAO.desistencia,
+        convite: document.getElementById("msgWaConvite").value.trim() || WA_MENSAGENS_PADRAO.convite
       };
 
       localStorage.setItem(LS_WA_MENSAGENS, JSON.stringify(msgs));
@@ -1360,11 +1381,12 @@
     }
 
     function restaurarMensagensWaPadrao() {
-      if (!confirm("Deseja restaurar os 4 textos para o modelo padrão? (Lembre-se de salvar depois)")) return;
+      if (!confirm("Deseja restaurar os 5 textos para o modelo padrão? (Lembre-se de salvar depois)")) return;
       document.getElementById("msgWaInscricao").value = WA_MENSAGENS_PADRAO.inscricao;
       document.getElementById("msgWaLembrar").value = WA_MENSAGENS_PADRAO.lembrar;
       document.getElementById("msgWaConfirmar").value = WA_MENSAGENS_PADRAO.confirmar;
       document.getElementById("msgWaDesistencia").value = WA_MENSAGENS_PADRAO.desistencia;
+      document.getElementById("msgWaConvite").value = WA_MENSAGENS_PADRAO.convite;
       mostrarToast("Modelos padrão restaurados. Clique em Salvar para confirmar.");
     }
 
@@ -1499,10 +1521,10 @@
     }
 
     function atualizarNomesSelectEventos() {
+      const ordem = ["Evento1", "Evento2", "Evento3", "Evento4"];
       const selects = [
         document.getElementById("selectEvento"),
-        document.getElementById("editEventoId"),
-        document.getElementById("selectEventoCadastroRapido")
+        document.getElementById("editEventoId")
       ].filter(Boolean);
       selects.forEach(sel => {
         Array.from(sel.options).forEach(opt => {
@@ -1513,6 +1535,48 @@
           }
         });
       });
+
+      const selRapido = document.getElementById("selectEventoCadastroRapido");
+      if (selRapido) {
+        const valorAtual = selRapido.value;
+        const abertos = [];
+        const fechados = [];
+        ordem.forEach(id => {
+          const cfg = (STATE.eventosConfig && STATE.eventosConfig[id]) || EVENTOS_PADRAO[id];
+          if (!cfg) return;
+          if (cfg.ativo) abertos.push({ id, cfg });
+          else fechados.push({ id, cfg });
+        });
+
+        let html = "";
+        if (abertos.length > 0) {
+          html += `<optgroup label="✅ Eventos Abertos (${abertos.length})">`;
+          abertos.forEach(({ id, cfg }) => {
+            const dataTxt = cfg.data ? ` • ${cfg.data}` : "";
+            html += `<option value="${id}">${escapeHtml(id)} — ${escapeHtml(cfg.titulo || id)}${escapeHtml(dataTxt)}</option>`;
+          });
+          html += "</optgroup>";
+        }
+        if (fechados.length > 0) {
+          html += `<optgroup label="🔒 Eventos Fechados (${fechados.length})">`;
+          fechados.forEach(({ id, cfg }) => {
+            html += `<option value="${id}">${escapeHtml(id)} — ${escapeHtml(cfg.titulo || id)} (Fechado)</option>`;
+          });
+          html += "</optgroup>";
+        }
+
+        if (html) {
+          selRapido.innerHTML = html;
+          const aindaExiste = ordem.includes(valorAtual) && (
+            abertos.some(a => a.id === valorAtual) || abertos.length === 0
+          );
+          if (aindaExiste) {
+            selRapido.value = valorAtual;
+          } else if (abertos.length > 0) {
+            selRapido.value = abertos[0].id;
+          }
+        }
+      }
     }
 
     function dispararNotificacaoSistema(novos) {
@@ -2077,14 +2141,29 @@
                 <i class="fas fa-print"></i> Termo A4
               </button>
               ${waHref ? `
-                <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank">
-                  <i class="fab fa-whatsapp"></i> Zap
-                </a>
+                <button type="button" class="btn btn-wa btn-sm" onclick="abrirWhatsAppConviteCadastro(${idx})">
+                  <i class="fab fa-whatsapp"></i> Convidar WA
+                </button>
               ` : ""}
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    function abrirWhatsAppConviteCadastro(idx) {
+      const p = STATE.cadastros[idx];
+      if (!p) return;
+      const tel = (p.Telefone || "").toString().replace(/\D/g, "");
+      if (tel.length !== 10 && tel.length !== 11) {
+        mostrarToast("Telefone inválido para WhatsApp.");
+        return;
+      }
+      const selRapido = document.getElementById("selectEventoCadastroRapido");
+      const eventoId = selRapido ? selRapido.value : "Evento1";
+      const template = getWaMensagens().convite || WA_MENSAGENS_PADRAO.convite;
+      const msg = renderizarTemplateWa(template, p, eventoId);
+      window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
     async function cadastrarAutomaticoNoEvento(idx) {
