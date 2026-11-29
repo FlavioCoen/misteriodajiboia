@@ -9,10 +9,11 @@
   <title>App Gestão - Mistério da Jibóia</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="Logo.jpg" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129h"></script>
+  <script src="config.js?v=20261129i"></script>
 
   <style>
     :root {
@@ -40,14 +41,18 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 84px;
+      min-height: 100dvh;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      -webkit-text-size-adjust: 100%;
     }
+    button, input, select, textarea { touch-action: manipulation; }
 
     .hidden { display: none !important; }
 
     /* LOGIN */
     .login-wrap {
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -92,7 +97,7 @@
       z-index: 40;
       background: linear-gradient(135deg, var(--primary-dark), var(--primary));
       color: #fff;
-      padding: 12px 16px;
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -475,6 +480,10 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+    @media (max-width: 480px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     .switch-line {
@@ -977,7 +986,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.15</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.16</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -1069,7 +1078,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.15";
+    const APP_VERSION = "2026.11.29.16";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -1673,6 +1682,14 @@
       return `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
     }
 
+    function abrirUrlExternaMobile(url) {
+      if (!url) return;
+      const win = window.open(url, "_blank", "noopener");
+      if (!win || win.closed) {
+        window.location.href = url;
+      }
+    }
+
     function abrirWhatsAppInscrito(eventoId, idx, tipo = "inscricao") {
       const lista = STATE.inscritosPorEvento[eventoId] || [];
       const pessoa = lista[idx];
@@ -1690,7 +1707,7 @@
         renderizarAlertas();
       }
       renderizarInscritos();
-      window.open(link, "_blank");
+      abrirUrlExternaMobile(link);
     }
 
     function toggleAvisadoManual(idx, tipo = "inscricao") {
@@ -2524,7 +2541,7 @@
             </div>
             ${renderizarBlocoQuestionario("cadastros", idx, p)}
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding-top:8px;border-top:1px solid var(--border);">
-              <select id="cadEventoCard_${idx}" class="input" style="flex:1;min-width:190px;padding:7px 10px;font-size:0.85rem;" onchange="onChangeEventoCardCadastro(${idx})">
+              <select id="cadEventoCard_${idx}" class="input" style="flex:1;min-width:190px;padding:8px 10px;" onchange="onChangeEventoCardCadastro(${idx})">
                 ${opcoesEventosHtml}
               </select>
               <span id="cadActionSlot_${idx}">
@@ -2604,7 +2621,7 @@
       const eventoId = getEventoSelecionadoCadastro(idx);
       const template = getWaMensagens().convite || WA_MENSAGENS_PADRAO.convite;
       const msg = renderizarTemplateWa(template, p, eventoId);
-      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+      abrirUrlExternaMobile(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`);
     }
 
     async function cadastrarAutomaticoNoEvento(idx) {
@@ -2855,6 +2872,18 @@
     async function imprimirTermoInscrito(idx) {
       const insc = STATE.inscritos[idx];
       if (!insc) return;
+      // Abre a janela antes de qualquer await para não ser bloqueada no iPhone Safari e Chrome Android
+      const janelaPrevia = window.open("", "_blank");
+      if (!janelaPrevia) {
+        alert("Permita pop-ups para abrir e imprimir o Termo A4.");
+        return;
+      }
+      janelaPrevia.document.open();
+      janelaPrevia.document.write(
+        '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Carregando Termo A4...</title></head><body style="font-family:Arial,sans-serif;padding:24px;text-align:center;color:#1B5E20;"><h3>Preparando Termo A4...</h3></body></html>'
+      );
+      janelaPrevia.document.close();
+
       if (STATE.cadastros.length === 0 && getAdminApiUrl()) {
         try {
           const resp = await fetch(montarAdminGetUrl("listarCadastros", { user: STATE.user, pass: STATE.pass }));
@@ -2870,7 +2899,7 @@
       }
       const chave = chavePessoaGlobal(insc);
       const cadastroCompleto = STATE.cadastros.find(c => chavePessoaGlobal(c) === chave);
-      imprimirTermoRegistro(cadastroCompleto || insc);
+      imprimirTermoRegistro(cadastroCompleto || insc, janelaPrevia);
     }
 
     function imprimirTermo(idx) {
@@ -2879,9 +2908,9 @@
       imprimirTermoRegistro(p);
     }
 
-    function imprimirTermoRegistro(p) {
+    function imprimirTermoRegistro(p, janelaExistente = null) {
       if (!p) return;
-      const janela = window.open("", "_blank");
+      const janela = janelaExistente || window.open("", "_blank");
       if (!janela) {
         alert("Permita pop-ups para imprimir o termo.");
         return;
@@ -2893,11 +2922,13 @@
       const valOuLinha = (v, fallbackLinha = "................................................................................") =>
         (v && String(v).trim() && String(v).trim() !== "-") ? escapeHtml(String(v).trim()) : fallbackLinha;
 
+      janela.document.open();
       janela.document.write(`
         <!DOCTYPE html>
         <html lang="pt-BR">
         <head>
           <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>Anamnese e Termo A4 - ${escapeHtml(p.NomeCompleto || "")}</title>
           <style>
             @page { size: A4 portrait; margin: 0; }

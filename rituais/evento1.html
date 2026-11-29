@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inscrição Evento 1 - Instituto Xamânico Mistério da Jibóia</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="Logo.jpg" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="evento-form.css?v=20261129a">
-  <script src="config.js?v=20261129h"></script>
-  <script src="evento-inscricao.js?v=20261129h"></script>
+  <link rel="stylesheet" href="evento-form.css?v=20261129b">
+  <script src="config.js?v=20261129i"></script>
+  <script src="evento-inscricao.js?v=20261129i"></script>
 </head>
 <body>
   <div class="container">
@@ -129,7 +130,7 @@
             <h4><i class="fas fa-id-card"></i> Digite seu CPF para participar</h4>
             <p>Se já tem cadastro, você confirma na hora. Se for seu primeiro acesso, abriremos sua ficha já garantindo sua inscrição.</p>
             <div class="form-group" style="margin-bottom: 12px;">
-              <input type="text" id="cpfLogin" class="form-input" placeholder="000.000.000-00" />
+              <input type="text" id="cpfLogin" class="form-input" maxlength="14" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" />
             </div>
             <button id="btnBuscar" class="btn btn-primary" style="margin-top:0;">
               <i class="fas fa-arrow-right"></i> Continuar

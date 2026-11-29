@@ -243,9 +243,12 @@ async function copiarTextoComFeedback(texto, btnEl) {
     try {
       const ta = document.createElement("textarea");
       ta.value = str;
-      ta.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
+      ta.readOnly = true;
+      ta.style.cssText = "position:fixed;left:-9999px;top:-9999px;font-size:16px;";
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
+      ta.setSelectionRange(0, str.length);
       copiado = document.execCommand("copy");
       ta.remove();
     } catch (_) {}
