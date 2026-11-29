@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129a"></script>
+  <script src="config.js?v=20261129b"></script>
 
   <style>
     :root {
@@ -454,7 +454,7 @@
       background: #fff;
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       padding: 6px 4px env(safe-area-inset-bottom, 6px);
       box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
     }
@@ -825,7 +825,60 @@
         </div>
       </section>
 
-      <!-- ABA 4: CONFIGURAÇÕES -->
+      <!-- ABA 4: MENSAGENS WHATSAPP -->
+      <section id="tab-mensagens" class="hidden">
+        <div class="panel-card">
+          <h2><i class="fab fa-whatsapp"></i> Mensagens de WhatsApp</h2>
+          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
+            Edite abaixo os 3 modelos de mensagens enviados pelos botões nos cards dos inscritos.
+          </p>
+
+          <div class="notice-setup" style="display:block;margin-bottom:14px;">
+            <div style="font-weight:700;margin-bottom:6px;">
+              <i class="fas fa-tags"></i> Variáveis automáticas (toque para inserir no campo ativo):
+            </div>
+            <div id="waVarsChips" style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="chip" onclick="inserirVarWa('{nome}')">{nome}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{primeiro_nome}')">{primeiro_nome}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{status}')">{status}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{evento}')">{evento}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{data}')">{data}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{chegada}')">{chegada}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{inicio}')">{inicio}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{local}')">{local}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{valor}')">{valor}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{pix}')">{pix}</button>
+              <button type="button" class="chip" onclick="inserirVarWa('{favorecido}')">{favorecido}</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="msgWaInscricao"><i class="fab fa-whatsapp" style="color:var(--wa);"></i> Mensagem: Inscrição</label>
+            <textarea id="msgWaInscricao" class="input" rows="7" placeholder="Mensagem enviada ao clicar em Inscrição..."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="msgWaLembrar"><i class="fab fa-whatsapp" style="color:var(--info);"></i> Mensagem: Lembrar</label>
+            <textarea id="msgWaLembrar" class="input" rows="6" placeholder="Mensagem enviada ao clicar em Lembrar..."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="msgWaConfirmar"><i class="fab fa-whatsapp" style="color:var(--primary);"></i> Mensagem: Confirmar</label>
+            <textarea id="msgWaConfirmar" class="input" rows="6" placeholder="Mensagem enviada ao clicar em Confirmar..."></textarea>
+          </div>
+
+          <div style="display:grid;gap:8px;">
+            <button type="button" id="btnSalvarMensagensWa" class="btn btn-primary btn-block" onclick="salvarMensagensWa()">
+              <i class="fas fa-save"></i> Salvar as 3 Mensagens
+            </button>
+            <button type="button" class="btn btn-outline btn-block" onclick="restaurarMensagensWaPadrao()">
+              <i class="fas fa-undo"></i> Restaurar Modelos Padrão
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 5: CONFIGURAÇÕES -->
       <section id="tab-config" class="hidden">
         <div class="panel-card">
           <h2><i class="fas fa-cog"></i> Configurações do Aplicativo</h2>
@@ -842,7 +895,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.1</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.2</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -891,6 +944,10 @@
         <i class="fas fa-address-book"></i>
         <span>Cadastros</span>
       </button>
+      <button class="nav-btn" data-tab="mensagens" onclick="abrirAba('mensagens')">
+        <i class="fab fa-whatsapp"></i>
+        <span>Mensagens</span>
+      </button>
       <button class="nav-btn" data-tab="config" onclick="abrirAba('config')">
         <i class="fas fa-sliders-h"></i>
         <span>Config</span>
@@ -927,9 +984,35 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.1";
+    const APP_VERSION = "2026.11.29.2";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
+    const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
+
+    const WA_MENSAGENS_PADRAO = {
+      inscricao:
+        "Olá {nome}.\n\n" +
+        "Seu cadastro para a cerimônia foi realizado com sucesso 🌸.\n\n" +
+        "Seu status atual é: {status}.\n\n" +
+        "As vagas são preenchidas por ordem de inscrição.\n" +
+        "Caso seu status esteja em Fila de Espera, significa que já estamos com as vagas esgotadas.\n\n" +
+        "Se alguém desistir, você poderá participar e será avisado com antecedência.\n\n" +
+        "Agradecemos de coração por sua presença e confiança 💚.\n\n" +
+        "Caso precise de mais informações, estamos à disposição.",
+      lembrar:
+        "Olá {primeiro_nome}! Passando para lembrar do nosso encontro *{evento}* 🌸.\n\n" +
+        "📅 Data: {data}\n" +
+        "⏰ Chegada: {chegada} | Início: {inicio}\n" +
+        "📍 Local: {local}\n\n" +
+        "Lembre-se da dieta leve e de fazer a última refeição 3 horas antes do início do ritual.\n" +
+        "Qualquer dúvida, estamos à disposição! 💚",
+      confirmar:
+        "Olá {primeiro_nome}, tudo bem? 💚\n\n" +
+        "Gostaria de confirmar a sua presença para o trabalho *{evento}* no dia {data} (chegada às {chegada}).\n\n" +
+        "Sua vaga está reservada! Pode nos confirmar por aqui se está tudo certo para sua participação? 🙏"
+    };
+
+    let campoWaAtivo = null;
 
     // PWA Service Worker & Atualização de Versão
     if ("serviceWorker" in navigator) {
@@ -1065,7 +1148,7 @@
 
     function abrirAba(nome) {
       STATE.abaAtual = nome;
-      ["inscritos", "eventos", "cadastros", "config"].forEach(tab => {
+      ["inscritos", "eventos", "cadastros", "mensagens", "config"].forEach(tab => {
         document.getElementById(`tab-${tab}`).classList.toggle("hidden", tab !== nome);
       });
       document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -1077,6 +1160,9 @@
       if (nome === "eventos") {
         renderizarResumoEventos();
         preencherFormEvento(document.getElementById("editEventoId").value);
+      }
+      if (nome === "mensagens") {
+        preencherFormMensagensWa();
       }
     }
 
@@ -1115,39 +1201,140 @@
       mostrarToast("Marcações limpas.");
     }
 
-    // Mensagem WhatsApp idêntica ao padrão atual do sistema
-    function criarLinkWaInscrito(pessoa) {
+    function getWaMensagens() {
+      let local = {};
+      try {
+        local = JSON.parse(localStorage.getItem(LS_WA_MENSAGENS) || "{}");
+      } catch (_) {}
+      const remoto = (STATE.eventosConfig && STATE.eventosConfig._waMensagens) || {};
+      return {
+        inscricao: remoto.inscricao || local.inscricao || WA_MENSAGENS_PADRAO.inscricao,
+        lembrar: remoto.lembrar || local.lembrar || WA_MENSAGENS_PADRAO.lembrar,
+        confirmar: remoto.confirmar || local.confirmar || WA_MENSAGENS_PADRAO.confirmar
+      };
+    }
+
+    function preencherFormMensagensWa() {
+      const msgs = getWaMensagens();
+      const elInsc = document.getElementById("msgWaInscricao");
+      const elLemb = document.getElementById("msgWaLembrar");
+      const elConf = document.getElementById("msgWaConfirmar");
+      if (elInsc) elInsc.value = msgs.inscricao;
+      if (elLemb) elLemb.value = msgs.lembrar;
+      if (elConf) elConf.value = msgs.confirmar;
+    }
+
+    ["msgWaInscricao", "msgWaLembrar", "msgWaConfirmar"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("focus", () => { campoWaAtivo = el; });
+    });
+
+    function inserirVarWa(tag) {
+      const target = campoWaAtivo || document.getElementById("msgWaInscricao");
+      if (!target) return;
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      target.value = target.value.slice(0, start) + tag + target.value.slice(end);
+      target.focus();
+      target.setSelectionRange(start + tag.length, start + tag.length);
+    }
+
+    async function salvarMensagensWa() {
+      const msgs = {
+        inscricao: document.getElementById("msgWaInscricao").value.trim() || WA_MENSAGENS_PADRAO.inscricao,
+        lembrar: document.getElementById("msgWaLembrar").value.trim() || WA_MENSAGENS_PADRAO.lembrar,
+        confirmar: document.getElementById("msgWaConfirmar").value.trim() || WA_MENSAGENS_PADRAO.confirmar
+      };
+
+      localStorage.setItem(LS_WA_MENSAGENS, JSON.stringify(msgs));
+      if (!STATE.eventosConfig || typeof STATE.eventosConfig !== "object") {
+        STATE.eventosConfig = JSON.parse(JSON.stringify(EVENTOS_PADRAO));
+      }
+      STATE.eventosConfig._waMensagens = msgs;
+
+      const btn = document.getElementById("btnSalvarMensagensWa");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+
+      try {
+        const res = await chamarAdminPost({
+          acao: "salvarEventosConfig",
+          config: STATE.eventosConfig
+        });
+        mostrarToast(
+          res.localMode
+            ? "Mensagens salvas localmente neste navegador!"
+            : "Mensagens salvas com sucesso!"
+        );
+      } catch (err) {
+        mostrarToast("Mensagens salvas localmente (erro ao sincronizar: " + err.message + ")");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Salvar as 3 Mensagens';
+      }
+    }
+
+    function restaurarMensagensWaPadrao() {
+      if (!confirm("Deseja restaurar os 3 textos para o modelo padrão? (Lembre-se de salvar depois)")) return;
+      document.getElementById("msgWaInscricao").value = WA_MENSAGENS_PADRAO.inscricao;
+      document.getElementById("msgWaLembrar").value = WA_MENSAGENS_PADRAO.lembrar;
+      document.getElementById("msgWaConfirmar").value = WA_MENSAGENS_PADRAO.confirmar;
+      mostrarToast("Modelos padrão restaurados. Clique em Salvar para confirmar.");
+    }
+
+    function renderizarTemplateWa(template, pessoa, eventoId) {
+      const ev = (STATE.eventosConfig && STATE.eventosConfig[eventoId]) || EVENTOS_PADRAO[eventoId] || {};
+      const nome = (pessoa.NomeCompleto || "").toString().trim();
+      const primeiroNome = nome.split(/\s+/)[0] || nome;
+      const valorBruto = (ev.valor || "").toString().trim();
+      const valorFmt = valorBruto ? (/^r\$/i.test(valorBruto) ? valorBruto : `R$ ${valorBruto}`) : "";
+
+      const vars = {
+        "{nome}": nome,
+        "{primeiro_nome}": primeiroNome,
+        "{status}": pessoa.Status || "Confirmado",
+        "{evento}": ev.titulo || eventoId || "",
+        "{data}": ev.data || "",
+        "{chegada}": ev.horaChegada || "",
+        "{inicio}": ev.horaInicio || "",
+        "{local}": ev.local || "",
+        "{valor}": valorFmt,
+        "{pix}": ev.pix || "",
+        "{favorecido}": ev.favorecido || ""
+      };
+
+      return String(template || "").replace(/\{[a-z_]+\}/gi, (match) => {
+        const key = match.toLowerCase();
+        return Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : match;
+      });
+    }
+
+    function criarLinkWaInscrito(pessoa, tipo = "inscricao", eventoId = STATE.eventoSelecionado) {
       const tel = (pessoa.Telefone || "").toString().replace(/\D/g, "");
       if (tel.length !== 10 && tel.length !== 11) return null;
-      const nome = pessoa.NomeCompleto || "";
-      const status = pessoa.Status || "";
-      const msg =
-        `Olá ${nome}.\n\n` +
-        `Seu cadastro para a cerimônia foi realizado com sucesso 🌸.\n\n` +
-        `Seu status atual é: ${status}.\n\n` +
-        `As vagas são preenchidas por ordem de inscrição.\n` +
-        `Caso seu status esteja em Fila de Espera, significa que já estamos com as vagas esgotadas.\n\n` +
-        `Se alguém desistir, você poderá participar e será avisado com antecedência.\n\n` +
-        `Agradecemos de coração por sua presença e confiança 💚.\n\n` +
-        `Caso precise de mais informações, estamos à disposição.`;
+      const msgs = getWaMensagens();
+      const template = msgs[tipo] || msgs.inscricao;
+      const msg = renderizarTemplateWa(template, pessoa, eventoId);
       return `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`;
     }
 
-    function abrirWhatsAppInscrito(eventoId, idx) {
+    function abrirWhatsAppInscrito(eventoId, idx, tipo = "inscricao") {
       const lista = STATE.inscritosPorEvento[eventoId] || [];
       const pessoa = lista[idx];
       if (!pessoa) return;
-      const link = criarLinkWaInscrito(pessoa);
+      const link = criarLinkWaInscrito(pessoa, tipo, eventoId);
       if (!link) {
         mostrarToast("Telefone inválido para WhatsApp.");
         return;
       }
-      setAvisado(eventoId, pessoa, true);
-      STATE.alertasPendentes = STATE.alertasPendentes.filter(
-        a => !(a.eventoId === eventoId && chavePessoa(eventoId, a.pessoa) === chavePessoa(eventoId, pessoa))
-      );
-      renderizarAlertas();
-      renderizarInscritos();
+      if (tipo === "inscricao") {
+        setAvisado(eventoId, pessoa, true);
+        STATE.alertasPendentes = STATE.alertasPendentes.filter(
+          a => !(a.eventoId === eventoId && chavePessoa(eventoId, a.pessoa) === chavePessoa(eventoId, pessoa))
+        );
+        renderizarAlertas();
+        renderizarInscritos();
+      }
       window.open(link, "_blank");
     }
 
@@ -1372,8 +1559,14 @@
             </div>
 
             <div class="card-actions">
-              <button class="btn btn-wa btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx})">
-                <i class="fab fa-whatsapp"></i> WhatsApp
+              <button class="btn btn-wa btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx}, 'inscricao')">
+                <i class="fab fa-whatsapp"></i> Inscrição
+              </button>
+              <button class="btn btn-info btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx}, 'lembrar')">
+                <i class="fab fa-whatsapp"></i> Lembrar
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx}, 'confirmar')">
+                <i class="fab fa-whatsapp"></i> Confirmar
               </button>
               <button class="btn btn-outline btn-sm" onclick="toggleAvisadoManual(${idx})">
                 <i class="fas fa-check-double"></i> ${avisado ? "Desmarcar WA" : "Marcar Avisado"}
