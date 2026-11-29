@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129e"></script>
+  <script src="config.js?v=20261129f"></script>
 
   <style>
     :root {
@@ -406,6 +406,53 @@
       border-top: 1px solid var(--border);
     }
 
+    .questionario-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .questionario-row.pendente {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+    }
+    .questionario-row.respondido {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      color: #166534;
+    }
+    .q-toggle-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .q-toggle-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .q-toggle-btn.active-sim {
+      background: #16A34A;
+      border-color: #16A34A;
+      color: #fff;
+    }
+    .q-toggle-btn.active-nao {
+      background: #DC2626;
+      border-color: #DC2626;
+      color: #fff;
+    }
+
     /* SECTION CARD */
     .panel-card {
       background: var(--card);
@@ -678,6 +725,7 @@
             <button class="chip" data-filtro="excecao">Exceções (+8)</button>
             <button class="chip" data-filtro="espera">Fila de espera</button>
             <button class="chip" data-filtro="primeira">1ª Consagração</button>
+            <button class="chip" data-filtro="falta_questionario">Falta Questionário</button>
           </div>
         </div>
 
@@ -827,6 +875,11 @@
           </div>
           <div class="toolbar-row">
             <input id="buscaCadastros" class="input" type="search" placeholder="🔍 Buscar cadastrado por nome, CPF ou e-mail..." />
+          </div>
+          <div class="chips" id="filtrosCadastros" style="margin-bottom:10px;">
+            <button class="chip active" data-filtro="todos">Todos</button>
+            <button class="chip" data-filtro="falta_questionario">Falta Questionário (Imprimir)</button>
+            <button class="chip" data-filtro="respondido">Questionário Respondido</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" onclick="exportarCadastrosExcel()">
@@ -1004,6 +1057,7 @@
       abaAtual: "inscritos",
       eventoSelecionado: "Evento1",
       filtroInscritos: "todos",
+      filtroCadastros: "todos",
       inscritos: [],
       inscritosPorEvento: {},
       cadastros: [],
@@ -1013,11 +1067,12 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.12";
+    const APP_VERSION = "2026.11.29.13";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
     const LS_EXCECOES = "mj_excecoes_v1";
+    const LS_QUESTIONARIOS = "mj_questionarios_v1";
 
     const WA_MENSAGENS_PADRAO = {
       inscricao:
@@ -1290,6 +1345,104 @@
       await setExcecao(STATE.eventoSelecionado, pessoa, !atual);
       renderizarInscritos();
       mostrarToast(!atual ? "Marcado como Exceção (Vaga Extra)." : "Marcação de exceção removida.");
+    }
+
+    function chavePessoaGlobal(pessoa) {
+      const cpf = String((pessoa && pessoa.CPF) || "").replace(/\D/g, "");
+      const nome = String((pessoa && pessoa.NomeCompleto) || "").trim().toLowerCase();
+      return cpf || nome;
+    }
+
+    function normalizarRegistroQuestionario(val) {
+      if (val && typeof val === "object") {
+        return { respondido: Boolean(val.respondido), ts: Number(val.ts) || 0 };
+      }
+      return { respondido: Boolean(val), ts: 0 };
+    }
+
+    function getQuestionariosMap() {
+      let local = {};
+      try {
+        local = JSON.parse(localStorage.getItem(LS_QUESTIONARIOS) || "{}");
+      } catch (_) {}
+      const remoto = (STATE.eventosConfig && STATE.eventosConfig._questionarios) || {};
+      const merged = {};
+      for (const src of [remoto, local]) {
+        for (const [k, raw] of Object.entries(src)) {
+          const norm = normalizarRegistroQuestionario(raw);
+          if (!merged[k] || norm.ts >= merged[k].ts) {
+            merged[k] = norm;
+          }
+        }
+      }
+      return merged;
+    }
+
+    function isQuestionarioRespondido(pessoa) {
+      const k = chavePessoaGlobal(pessoa);
+      if (!k) return false;
+      const map = getQuestionariosMap();
+      return Boolean(map[k] && map[k].respondido);
+    }
+
+    async function setQuestionarioRespondido(pessoa, flag) {
+      const k = chavePessoaGlobal(pessoa);
+      if (!k) return;
+      const registro = { respondido: Boolean(flag), ts: Date.now() };
+
+      let local = {};
+      try {
+        local = JSON.parse(localStorage.getItem(LS_QUESTIONARIOS) || "{}");
+      } catch (_) {}
+      local[k] = registro;
+      localStorage.setItem(LS_QUESTIONARIOS, JSON.stringify(local));
+
+      if (!STATE.eventosConfig || typeof STATE.eventosConfig !== "object") {
+        STATE.eventosConfig = JSON.parse(JSON.stringify(EVENTOS_PADRAO));
+      }
+      STATE.eventosConfig._questionarios = Object.assign(
+        {},
+        STATE.eventosConfig._questionarios || {},
+        { [k]: registro }
+      );
+
+      renderizarInscritos();
+      if (STATE.cadastros.length > 0) renderizarCadastros();
+      mostrarToast(
+        registro.respondido
+          ? "Questionário marcado como Sim (Respondido)."
+          : "Marcado como Não — Necessário imprimir Termo A4."
+      );
+
+      try {
+        await chamarAdminPost({
+          acao: "salvarEventosConfig",
+          config: STATE.eventosConfig
+        });
+      } catch (_) {}
+    }
+
+    function alterarQuestionario(origem, idx, flag) {
+      const lista = origem === "cadastros" ? STATE.cadastros : STATE.inscritos;
+      const pessoa = lista && lista[idx];
+      if (!pessoa) return;
+      setQuestionarioRespondido(pessoa, flag);
+    }
+
+    function renderizarBlocoQuestionario(origem, idx, pessoa) {
+      const respondido = isQuestionarioRespondido(pessoa);
+      const statusTexto = respondido
+        ? '<span><i class="fas fa-check-circle"></i> Questionário respondido</span>'
+        : '<span><i class="fas fa-print"></i> Questionário: <strong>Não — Necessário imprimir</strong></span>';
+      return `
+        <div class="questionario-row ${respondido ? "respondido" : "pendente"}">
+          ${statusTexto}
+          <div class="q-toggle-group" role="group" aria-label="Questionário respondido">
+            <button type="button" class="q-toggle-btn ${respondido ? "active-sim" : ""}" onclick="alterarQuestionario('${origem}', ${idx}, true)">Sim</button>
+            <button type="button" class="q-toggle-btn ${!respondido ? "active-nao" : ""}" onclick="alterarQuestionario('${origem}', ${idx}, false)">Não</button>
+          </div>
+        </div>
+      `;
     }
 
     function limparMarcacoesWa() {
@@ -1683,6 +1836,7 @@
           if (filtro === "excecao" && !ehExcecaoItem) return false;
           if (filtro === "espera" && !isEsperaItem) return false;
           if (filtro === "primeira" && jaConsagrou !== "não" && jaConsagrou !== "nao") return false;
+          if (filtro === "falta_questionario" && isQuestionarioRespondido(p)) return false;
 
           if (termo) {
             const txt = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Telefone || ""}`.toLowerCase();
@@ -1753,7 +1907,14 @@
               <span><i class="fas fa-leaf"></i> Já consagrou: <strong>${escapeHtml(p.JaConsagrei || "Não")}</strong> ${isPrimeira ? "(1ª vez)" : ""}</span>
             </div>
 
+            ${renderizarBlocoQuestionario("inscritos", idx, p)}
+
             <div class="card-actions">
+              ${!isQuestionarioRespondido(p) ? `
+                <button class="btn btn-danger btn-sm" onclick="imprimirTermoInscrito(${idx})">
+                  <i class="fas fa-print"></i> Imprimir Termo A4
+                </button>
+              ` : ""}
               <button class="btn btn-wa btn-sm" onclick="abrirWhatsAppInscrito('${escapeHtml(STATE.eventoSelecionado)}', ${idx}, 'inscricao')">
                 <i class="fab fa-whatsapp"></i> Inscrição
               </button>
@@ -2075,9 +2236,13 @@
 
     function renderizarCadastros() {
       const termo = document.getElementById("buscaCadastros").value.trim().toLowerCase();
+      const filtroCad = STATE.filtroCadastros || "todos";
       const filtrados = STATE.cadastros
         .map((p, idx) => ({ p, idx }))
         .filter(({ p }) => {
+          const respOk = isQuestionarioRespondido(p);
+          if (filtroCad === "falta_questionario" && respOk) return false;
+          if (filtroCad === "respondido" && !respOk) return false;
           if (!termo) return true;
           const texto = `${p.NomeCompleto || ""} ${p.CPF || ""} ${p.Email || ""} ${p.Telefone || ""}`.toLowerCase();
           return texto.includes(termo);
@@ -2148,6 +2313,7 @@
               <span><i class="fas fa-id-card"></i> CPF: ${escapeHtml(p.CPF || "-")} | RG: ${escapeHtml(p.RG || "-")}</span>
               <span><i class="fas fa-phone"></i> ${escapeHtml(p.Telefone || "-")}</span>
             </div>
+            ${renderizarBlocoQuestionario("cadastros", idx, p)}
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding-top:8px;border-top:1px solid var(--border);">
               <select id="cadEventoCard_${idx}" class="input" style="flex:1;min-width:190px;padding:7px 10px;font-size:0.85rem;" onchange="onChangeEventoCardCadastro(${idx})">
                 ${opcoesEventosHtml}
@@ -2160,8 +2326,8 @@
               <button class="btn btn-outline btn-sm" onclick="verFichaCadastro(${idx})">
                 <i class="fas fa-eye"></i> Ficha
               </button>
-              <button class="btn btn-primary btn-sm" onclick="imprimirTermo(${idx})">
-                <i class="fas fa-print"></i> Termo A4
+              <button class="btn ${isQuestionarioRespondido(p) ? "btn-primary" : "btn-danger"} btn-sm" onclick="imprimirTermo(${idx})">
+                <i class="fas fa-print"></i> ${isQuestionarioRespondido(p) ? "Termo A4" : "Imprimir Termo A4"}
               </button>
               ${waHref ? `
                 <button type="button" class="btn btn-wa btn-sm" onclick="abrirWhatsAppConviteCadastro(${idx})">
@@ -2416,8 +2582,34 @@
       return res;
     }
 
+    async function imprimirTermoInscrito(idx) {
+      const insc = STATE.inscritos[idx];
+      if (!insc) return;
+      if (STATE.cadastros.length === 0 && getAdminApiUrl()) {
+        try {
+          const resp = await fetch(
+            `${getAdminApiUrl()}?acao=listarCadastros&user=${encodeURIComponent(STATE.user)}&pass=${encodeURIComponent(STATE.pass)}`
+          );
+          const json = await resp.json();
+          if (json && json.ok && Array.isArray(json.dados)) {
+            STATE.cadastros = json.dados.sort((a, b) =>
+              (a.NomeCompleto || "").localeCompare(b.NomeCompleto || "")
+            );
+          }
+        } catch (_) {}
+      }
+      const chave = chavePessoaGlobal(insc);
+      const cadastroCompleto = STATE.cadastros.find(c => chavePessoaGlobal(c) === chave);
+      imprimirTermoRegistro(cadastroCompleto || insc);
+    }
+
     function imprimirTermo(idx) {
       const p = STATE.cadastros[idx];
+      if (!p) return;
+      imprimirTermoRegistro(p);
+    }
+
+    function imprimirTermoRegistro(p) {
       if (!p) return;
       const janela = window.open("", "_blank");
       if (!janela) {
@@ -3033,6 +3225,15 @@
       btn.classList.add("active");
       STATE.filtroInscritos = btn.dataset.filtro;
       renderizarInscritos();
+    });
+
+    document.getElementById("filtrosCadastros").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      document.querySelectorAll("#filtrosCadastros .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      STATE.filtroCadastros = btn.dataset.filtro;
+      renderizarCadastros();
     });
 
     document.getElementById("btnRefresh").addEventListener("click", () => atualizarTudo(false));

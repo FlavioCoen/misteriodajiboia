@@ -161,6 +161,9 @@ function mesclarMapaEventos(base, origem) {
   if (origem._excecoes && typeof origem._excecoes === "object") {
     base._excecoes = Object.assign({}, origem._excecoes);
   }
+  if (origem._questionarios && typeof origem._questionarios === "object") {
+    base._questionarios = Object.assign({}, origem._questionarios);
+  }
   return base;
 }
 
