@@ -13,7 +13,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="config.js?v=20261129i"></script>
+  <script src="config.js?v=20261208c"></script>
+  <script src="emojis-wa.js?v=20261208c"></script>
 
   <style>
     :root {
@@ -243,6 +244,140 @@
     .input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--primary);
+    }
+
+    /* EDITOR DE DESCRIÇÃO (TEXTO RICO) */
+    .rte {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .rte:focus-within { border-color: var(--primary); }
+
+    .rte-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 6px;
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rte-tool {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.2;
+    }
+
+    .rte-tool:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .rte-tool.active {
+      background: #E2E8F0;
+      border-color: #94A3B8;
+      color: #0F172A;
+    }
+    .rte-tool-text { font-size: 0.78rem; }
+
+    .rte-editor {
+      min-height: 150px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 12px 13px;
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--text);
+      outline: none;
+      overflow-wrap: anywhere;
+    }
+
+    .rte-editor:empty::before,
+    .rte-editor.vazio::before {
+      content: attr(data-placeholder);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .rte-editor p, .rte-editor div { margin: 0 0 8px; }
+    .rte-editor p:last-child, .rte-editor div:last-child { margin-bottom: 0; }
+    .rte-editor ul, .rte-editor ol { margin: 6px 0 8px 22px; }
+    .rte-editor a { color: var(--info); }
+    .rte-editor strong, .rte-editor b { font-weight: 700; }
+
+    .rte-hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    .emoji-panel {
+      border-top: 1px solid var(--border);
+      background: #F8FAFC;
+    }
+
+    .emoji-cats {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 6px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: thin;
+    }
+
+    .emoji-cat {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .emoji-cat.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+      gap: 2px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .emoji-btn {
+      border: none;
+      background: transparent;
+      font-size: 1.35rem;
+      line-height: 1;
+      padding: 6px 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+    }
+
+    .emoji-btn:hover, .emoji-btn:focus { background: var(--primary-soft); }
+
+    .emoji-empty {
+      grid-column: 1 / -1;
+      padding: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
     }
 
     .btn {
@@ -859,7 +994,37 @@
 
           <div class="field">
             <label for="evDescricao">Descrição / Texto do Trabalho</label>
-            <textarea id="evDescricao" class="input" rows="3"></textarea>
+            <div class="rte" id="evDescricaoWrap">
+              <div class="rte-toolbar" role="toolbar" aria-label="Formatação da descrição">
+                <button type="button" class="rte-tool" data-cmd="bold" title="Negrito (Ctrl+B)" aria-label="Negrito">
+                  <i class="fas fa-bold"></i>
+                </button>
+                <button type="button" class="rte-tool" data-cmd="italic" title="Itálico (Ctrl+I)" aria-label="Itálico">
+                  <i class="fas fa-italic"></i>
+                </button>
+                <button type="button" class="rte-tool" data-cmd="underline" title="Sublinhado (Ctrl+U)" aria-label="Sublinhado">
+                  <i class="fas fa-underline"></i>
+                </button>
+                <button type="button" class="rte-tool rte-tool-text" id="btnColarLimpo" title="Colar texto externo sem formatação, mantendo os parágrafos">
+                  <i class="fas fa-paste"></i> Colar limpo
+                </button>
+                <button type="button" class="rte-tool rte-tool-text" id="btnLimparFormato" title="Remover negrito / itálico da seleção">
+                  <i class="fas fa-remove-format"></i> Limpar formato
+                </button>
+                <button type="button" class="rte-tool rte-tool-text" id="btnAbrirEmojis" aria-expanded="false" title="Inserir emoji do WhatsApp">
+                  <i class="far fa-smile"></i> Emojis
+                </button>
+              </div>
+              <div id="evDescricao" class="rte-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Descrição do trabalho" data-placeholder="Escreva a descrição do trabalho. Pode colar textos externos, usar negrito, itálico e emojis."></div>
+              <div id="emojiPanel" class="emoji-panel hidden">
+                <div id="emojiCats" class="emoji-cats"></div>
+                <div id="emojiGrid" class="emoji-grid"></div>
+              </div>
+            </div>
+            <div class="rte-hint">
+              <i class="fas fa-info-circle"></i>
+              Ao colar textos de outros lugares, os parágrafos e as quebras de linha são preservados. Use os botões ou Ctrl+B / Ctrl+I para negrito e itálico.
+            </div>
           </div>
 
           <button type="button" id="btnSalvarEvento" class="btn btn-primary btn-block">
@@ -986,7 +1151,7 @@
 
           <div style="display:grid;gap:8px;margin-top:12px;">
             <button type="button" id="btnAtualizarApp" class="btn btn-primary" onclick="atualizarAplicativo()">
-              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.11.29.16</span>)
+              <i class="fas fa-cloud-download-alt"></i> Atualizar Aplicativo (v<span id="versaoAppLabel">2026.12.08.2</span>)
             </button>
             <button type="button" id="btnInstallPwa" class="btn btn-info hidden">
               <i class="fas fa-mobile-alt"></i> Instalar Aplicativo no Celular
@@ -1078,7 +1243,7 @@
       deferredInstallPrompt: null
     };
 
-    const APP_VERSION = "2026.11.29.16";
+    const APP_VERSION = "2026.12.08.2";
     const LS_AVISADOS = "mj_wa_avisados_v1";
     const LS_VISTOS = "mj_inscritos_vistos_v1";
     const LS_WA_MENSAGENS = "mj_wa_mensagens_v1";
@@ -2371,12 +2536,350 @@
       document.getElementById("evObservacaoPix").value = ev.observacaoPix || "";
       document.getElementById("evAvisoEncontro").value = ev.avisoEncontro || "";
       document.getElementById("evLocal").value = ev.local || "";
-      document.getElementById("evDescricao").value = ev.descricao || "";
+      renderizarDescricao(editorDescricao, ev.descricao || "");
+      selecaoEditorDescricao = null;
+      atualizarVazioDescricao();
     }
 
     document.getElementById("editEventoId").addEventListener("change", (e) => {
       preencherFormEvento(e.target.value);
     });
+
+    // ------------------------------------------------------------------
+    // Editor da descrição do trabalho: texto rico, colagem e emojis
+    // ------------------------------------------------------------------
+    const editorDescricao = document.getElementById("evDescricao");
+    const emojiPanel = document.getElementById("emojiPanel");
+    const emojiCats = document.getElementById("emojiCats");
+    const emojiGrid = document.getElementById("emojiGrid");
+    const btnAbrirEmojis = document.getElementById("btnAbrirEmojis");
+    const LS_EMOJIS_RECENTES = "mj_emojis_recentes_v1";
+    const EMOJI_CATEGORIA_ICONES = {
+      "Carinhas e Emoções": "😀",
+      "Pessoas e Gestos": "👋",
+      "Animais e Natureza": "🐻",
+      "Comidas e Bebidas": "🍎",
+      "Viagens e Lugares": "🌍",
+      "Atividades": "⚽",
+      "Objetos": "💡",
+      "Símbolos": "❤️",
+      "Bandeiras": "🏳️"
+    };
+
+    let selecaoEditorDescricao = null;
+    let emojiCategoriaAtiva = "";
+    let emojiPainelMontado = false;
+
+    function salvarSelecaoDescricao() {
+      if (!editorDescricao) return;
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      if (editorDescricao.contains(range.commonAncestorContainer)) {
+        selecaoEditorDescricao = range.cloneRange();
+      }
+    }
+
+    function restaurarSelecaoDescricao() {
+      if (!editorDescricao) return;
+      editorDescricao.focus();
+      const sel = window.getSelection();
+      if (!sel) return;
+      if (selecaoEditorDescricao && editorDescricao.contains(selecaoEditorDescricao.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(selecaoEditorDescricao);
+        return;
+      }
+      const range = document.createRange();
+      range.selectNodeContents(editorDescricao);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    function conteudoTexto(html) {
+      const div = document.createElement("div");
+      div.innerHTML = html || "";
+      return div.textContent.replace(/\u200b/g, "").trim();
+    }
+
+    function obterHtmlDescricao() {
+      if (!editorDescricao) return "";
+      const html = sanitizeRichText(editorDescricao.innerHTML);
+      return conteudoTexto(html) ? html : "";
+    }
+
+    function atualizarVazioDescricao() {
+      if (!editorDescricao) return;
+      editorDescricao.classList.toggle("vazio", !conteudoTexto(editorDescricao.innerHTML));
+    }
+
+    function temBlocosHtml(html) {
+      return /<(?:p|div|br|li|ul|ol)\b/i.test(html || "");
+    }
+
+    function inserirHtmlNoEditor(html) {
+      if (!editorDescricao || !html) return;
+      restaurarSelecaoDescricao();
+      let inserido = false;
+      try {
+        inserido = document.execCommand("insertHTML", false, html);
+      } catch (_) {}
+
+      if (!inserido) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          const temp = document.createElement("div");
+          temp.innerHTML = html;
+          const frag = document.createDocumentFragment();
+          while (temp.firstChild) frag.appendChild(temp.firstChild);
+          range.insertNode(frag);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
+
+      salvarSelecaoDescricao();
+      editorDescricao.dispatchEvent(new Event("input"));
+    }
+
+    function inserirEmojiNoEditor(emoji) {
+      if (!editorDescricao || !emoji) return;
+      restaurarSelecaoDescricao();
+
+      let inserido = false;
+      try {
+        inserido = document.execCommand("insertText", false, emoji);
+      } catch (_) {}
+
+      if (!inserido) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          const node = document.createTextNode(emoji);
+          range.insertNode(node);
+          range.setStartAfter(node);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
+
+      guardarEmojiRecente(emoji);
+      salvarSelecaoDescricao();
+      editorDescricao.dispatchEvent(new Event("input"));
+      if (emojiCategoriaAtiva === "recentes") renderizarGridEmojis("recentes");
+    }
+
+    function emojisRecentes() {
+      try {
+        const lista = JSON.parse(localStorage.getItem(LS_EMOJIS_RECENTES) || "[]");
+        return Array.isArray(lista)
+          ? lista.filter(function (e) { return typeof e === "string"; }).slice(0, 24)
+          : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function guardarEmojiRecente(emoji) {
+      try {
+        const lista = emojisRecentes().filter(function (e) { return e !== emoji; });
+        lista.unshift(emoji);
+        localStorage.setItem(LS_EMOJIS_RECENTES, JSON.stringify(lista.slice(0, 24)));
+      } catch (_) {}
+    }
+
+    function renderizarGridEmojis(categoria) {
+      if (!emojiGrid || !emojiCats) return;
+      emojiCategoriaAtiva = categoria;
+      const lista = categoria === "recentes"
+        ? emojisRecentes()
+        : (EMOJIS_WHATSAPP[categoria] || []);
+
+      emojiCats.querySelectorAll(".emoji-cat").forEach(function (botao) {
+        botao.classList.toggle("active", botao.dataset.cat === categoria);
+      });
+
+      if (!lista.length) {
+        emojiGrid.innerHTML = '<div class="emoji-empty">Nenhum emoji usado ainda. Escolha uma categoria acima.</div>';
+        return;
+      }
+
+      emojiGrid.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      lista.forEach(function (emoji) {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "emoji-btn";
+        botao.dataset.emoji = emoji;
+        botao.textContent = emoji;
+        botao.title = emoji;
+        frag.appendChild(botao);
+      });
+      emojiGrid.appendChild(frag);
+    }
+
+    function montarPainelEmojis() {
+      if (emojiPainelMontado || !emojiCats) return;
+      const categorias = ["recentes"].concat(Object.keys(EMOJIS_WHATSAPP));
+      emojiCats.innerHTML = "";
+
+      categorias.forEach(function (cat) {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "emoji-cat";
+        botao.dataset.cat = cat;
+        if (cat === "recentes") {
+          botao.textContent = "⏱ Recentes";
+        } else {
+          const icone = EMOJI_CATEGORIA_ICONES[cat] ? EMOJI_CATEGORIA_ICONES[cat] + " " : "";
+          botao.textContent = icone + cat;
+        }
+        botao.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        botao.addEventListener("click", function () { renderizarGridEmojis(cat); });
+        emojiCats.appendChild(botao);
+      });
+
+      emojiPainelMontado = true;
+      const inicial = emojisRecentes().length ? "recentes" : Object.keys(EMOJIS_WHATSAPP)[0];
+      renderizarGridEmojis(inicial);
+    }
+
+    function fecharPainelEmojis() {
+      if (!emojiPanel) return;
+      emojiPanel.classList.add("hidden");
+      if (btnAbrirEmojis) {
+        btnAbrirEmojis.setAttribute("aria-expanded", "false");
+        btnAbrirEmojis.classList.remove("active");
+      }
+    }
+
+    if (editorDescricao) {
+      editorDescricao.addEventListener("input", function () {
+        salvarSelecaoDescricao();
+        atualizarVazioDescricao();
+      });
+      editorDescricao.addEventListener("keyup", salvarSelecaoDescricao);
+      editorDescricao.addEventListener("mouseup", salvarSelecaoDescricao);
+      atualizarVazioDescricao();
+
+      // Colagem inteligente: preserva parágrafos e quebras de linha de textos externos.
+      editorDescricao.addEventListener("paste", function (e) {
+        const cd = e.clipboardData || window.clipboardData;
+        if (!cd) return;
+        e.preventDefault();
+
+        const texto = cd.getData("text/plain") || "";
+        const html = cd.getData("text/html") || "";
+        let inserir = html ? sanitizeRichText(html) : "";
+
+        // Se o HTML externo veio "achatado" (sem parágrafos), usa o texto puro
+        // para não perder as quebras de linha que o usuário copiou.
+        if (!conteudoTexto(inserir) || (texto && !temBlocosHtml(inserir) && /\n/.test(texto))) {
+          inserir = textoSimplesParaHtml(texto);
+        }
+
+        inserirHtmlNoEditor(inserir);
+      });
+    }
+
+    document.querySelectorAll("#evDescricaoWrap .rte-tool[data-cmd]").forEach(function (botao) {
+      botao.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      botao.addEventListener("click", function () {
+        restaurarSelecaoDescricao();
+        try {
+          document.execCommand(botao.dataset.cmd, false, null);
+        } catch (_) {}
+        salvarSelecaoDescricao();
+        if (editorDescricao) editorDescricao.dispatchEvent(new Event("input"));
+      });
+    });
+
+    const btnColarLimpo = document.getElementById("btnColarLimpo");
+    if (btnColarLimpo) {
+      btnColarLimpo.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      btnColarLimpo.addEventListener("click", async function () {
+        let texto = "";
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            texto = await navigator.clipboard.readText();
+          }
+        } catch (_) {}
+
+        if (!texto) {
+          texto = window.prompt("Cole aqui o texto (Ctrl+V). Ele será inserido sem formatação, mantendo os parágrafos:") || "";
+        }
+        if (texto) inserirHtmlNoEditor(textoSimplesParaHtml(texto));
+      });
+    }
+
+    const btnLimparFormato = document.getElementById("btnLimparFormato");
+    if (btnLimparFormato) {
+      btnLimparFormato.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      btnLimparFormato.addEventListener("click", function () {
+        restaurarSelecaoDescricao();
+        try {
+          document.execCommand("removeFormat", false, null);
+        } catch (_) {}
+        salvarSelecaoDescricao();
+        if (editorDescricao) editorDescricao.dispatchEvent(new Event("input"));
+      });
+    }
+
+    if (btnAbrirEmojis && emojiPanel) {
+      btnAbrirEmojis.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      btnAbrirEmojis.addEventListener("click", function () {
+        if (!emojiPanel.classList.contains("hidden")) {
+          fecharPainelEmojis();
+          return;
+        }
+        montarPainelEmojis();
+        const categoria = emojisRecentes().length ? "recentes" : emojiCategoriaAtiva;
+        if (categoria) renderizarGridEmojis(categoria);
+        emojiPanel.classList.remove("hidden");
+        btnAbrirEmojis.setAttribute("aria-expanded", "true");
+        btnAbrirEmojis.classList.add("active");
+      });
+    }
+
+    if (emojiGrid) {
+      emojiGrid.addEventListener("mousedown", function (e) {
+        if (e.target.closest(".emoji-btn")) e.preventDefault();
+      });
+      emojiGrid.addEventListener("click", function (e) {
+        const botao = e.target.closest(".emoji-btn");
+        if (botao) inserirEmojiNoEditor(botao.dataset.emoji);
+      });
+    }
+
+    document.addEventListener("mousedown", function (e) {
+      if (!emojiPanel || emojiPanel.classList.contains("hidden")) return;
+      if (e.target.closest("#evDescricaoWrap")) return;
+      fecharPainelEmojis();
+    });
+
+    document.addEventListener("selectionchange", function () {
+      salvarSelecaoDescricao();
+      if (document.activeElement === editorDescricao) {
+        document.querySelectorAll("#evDescricaoWrap .rte-tool[data-cmd]").forEach(function (botao) {
+          let ativo = false;
+          try {
+            ativo = document.queryCommandState(botao.dataset.cmd);
+          } catch (_) {}
+          botao.classList.toggle("active", ativo);
+        });
+      }
+    });
+
+    const labelDescricao = document.querySelector('label[for="evDescricao"]');
+    if (labelDescricao && editorDescricao) {
+      labelDescricao.addEventListener("click", function () { editorDescricao.focus(); });
+    }
 
     document.getElementById("btnSalvarEvento").addEventListener("click", async () => {
       const id = document.getElementById("editEventoId").value;
@@ -2396,7 +2899,7 @@
         observacaoPix: document.getElementById("evObservacaoPix").value.trim(),
         avisoEncontro: document.getElementById("evAvisoEncontro").value.trim(),
         local: document.getElementById("evLocal").value.trim(),
-        descricao: document.getElementById("evDescricao").value.trim()
+        descricao: obterHtmlDescricao()
       });
 
       STATE.eventosConfig[id] = atualizado;

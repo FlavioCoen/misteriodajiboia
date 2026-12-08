@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="Logo.jpg" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="config.js?v=20261129i"></script>
+  <script src="config.js?v=20261208c"></script>
 
   <style>
     :root {
@@ -135,7 +135,11 @@
     .time-item { margin-bottom: 6px; font-size: 0.9rem; }
     .info-item { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--text-light); }
     .info-item i { color: var(--primary); width: 20px; }
-    .event-description { color: var(--text); margin-bottom: 20px; }
+    .event-description { color: var(--text); margin-bottom: 20px; line-height: 1.55; }
+    .event-description p, .event-description div { margin: 0 0 10px; }
+    .event-description p:last-child, .event-description div:last-child { margin-bottom: 0; }
+    .event-description ul, .event-description ol { margin: 8px 0 10px 22px; }
+    .event-description a { color: var(--primary); font-weight: 600; }
 
     .feature-list { list-style: none; margin-bottom: 20px; }
     .feature-list li { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
@@ -226,7 +230,7 @@
                 <span><b>${escapeHtml(ev.local)}</b></span>
               </div>
 
-              <div class="event-description">${escapeHtml(ev.descricao)}</div>
+              <div class="event-description">${descricaoParaHtml(ev.descricao)}</div>
 
               <ul class="feature-list">
                 <li><span class="highlight">Não esqueça de trazer os itens abaixo</span></li>

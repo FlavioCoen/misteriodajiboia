@@ -108,6 +108,175 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+// ---------------------------------------------------------------------------
+// Texto rico da descrição dos trabalhos (negrito, itálico, parágrafos, emojis)
+// ---------------------------------------------------------------------------
+const TAGS_TEXTO_RICO = {
+  P: "p",
+  DIV: "div",
+  BR: "br",
+  STRONG: "strong",
+  B: "strong",
+  EM: "em",
+  I: "em",
+  U: "u",
+  S: "s",
+  STRIKE: "s",
+  DEL: "s",
+  UL: "ul",
+  OL: "ol",
+  LI: "li",
+  A: "a"
+};
+
+// Mantém apenas formatação segura. Tags desconhecidas são desembrulhadas
+// (o texto interno é preservado) e tags perigosas são descartadas por inteiro.
+function sanitizeRichText(html) {
+  const texto = String(html === null || html === undefined ? "" : html);
+  if (!texto) return "";
+
+  const descartar = {
+    SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, SVG: 1,
+    IMG: 1, VIDEO: 1, AUDIO: 1, SOURCE: 1, CANVAS: 1, FORM: 1,
+    INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1,
+    META: 1, LINK: 1, TITLE: 1, HEAD: 1, BASE: 1, NOSCRIPT: 1,
+    TEMPLATE: 1, MATH: 1
+  };
+
+  const TAG_SEMANTICA = {
+    B: "strong",
+    STRONG: "strong",
+    I: "em",
+    EM: "em",
+    U: "u",
+    S: "s",
+    STRIKE: "s",
+    DEL: "s"
+  };
+
+  function estilosInline(no) {
+    const estilo = (no.getAttribute("style") || "").toLowerCase();
+    return {
+      strong: /font-weight\s*:\s*(?:bold|bolder|[6-9]00)/.test(estilo),
+      em: /font-style\s*:\s*italic/.test(estilo),
+      u: /text-decoration[^;]*underline/.test(estilo),
+      s: /text-decoration[^;]*line-through/.test(estilo)
+    };
+  }
+
+  function envolver(tag, conteudo) {
+    const el = document.createElement(tag);
+    el.appendChild(conteudo);
+    return el;
+  }
+
+  // Aplica negrito/itálico/sublinhado/riscado vindos de CSS inline
+  // (comum ao colar textos do Word, Google Docs e WhatsApp Web).
+  function aplicarEstilos(conteudo, no, tagOriginal) {
+    const semantica = TAG_SEMANTICA[tagOriginal];
+    const estilos = estilosInline(no);
+    const temConteudo = conteudo && (conteudo.nodeType === 1 || conteudo.childNodes.length);
+
+    if (!temConteudo) return conteudo;
+    if (estilos.s && semantica !== "s") conteudo = envolver("s", conteudo);
+    if (estilos.u && semantica !== "u") conteudo = envolver("u", conteudo);
+    if (estilos.em && semantica !== "em") conteudo = envolver("em", conteudo);
+    if (estilos.strong && semantica !== "strong") conteudo = envolver("strong", conteudo);
+    return conteudo;
+  }
+
+  function limpar(no) {
+    if (no.nodeType === 3) {
+      return document.createTextNode(no.nodeValue);
+    }
+    if (no.nodeType !== 1) return null;
+
+    const tagOriginal = no.tagName;
+    if (descartar[tagOriginal]) return null;
+
+    if (tagOriginal === "BR") return document.createElement("br");
+
+    const tag = TAGS_TEXTO_RICO[tagOriginal];
+    const conteudo = document.createDocumentFragment();
+    no.childNodes.forEach(function (filho) {
+      const limpo = limpar(filho);
+      if (limpo) conteudo.appendChild(limpo);
+    });
+
+    // Tags desconhecidas (span, font, o:p, etc.) são desembrulhadas,
+    // mas a formatação declarada em style é preservada.
+    if (!tag) return aplicarEstilos(conteudo, no, tagOriginal);
+
+    const el = document.createElement(tag);
+    if (tag === "a") {
+      const href = (no.getAttribute("href") || "").trim();
+      if (/^(https?:|mailto:|tel:)/i.test(href)) {
+        el.setAttribute("href", href);
+        el.setAttribute("target", "_blank");
+        el.setAttribute("rel", "noopener noreferrer");
+      }
+    }
+
+    const conteudoFormatado = aplicarEstilos(conteudo, no, tagOriginal);
+    if (conteudoFormatado && (conteudoFormatado.nodeType === 1 || conteudoFormatado.childNodes.length)) {
+      el.appendChild(conteudoFormatado);
+    }
+    return el;
+  }
+
+  const template = document.createElement("template");
+  template.innerHTML = texto;
+
+  const frag = document.createDocumentFragment();
+  template.content.childNodes.forEach(function (no) {
+    const limpo = limpar(no);
+    if (limpo) frag.appendChild(limpo);
+  });
+
+  const saida = document.createElement("div");
+  saida.appendChild(frag);
+
+  let limpo = saida.innerHTML.trim();
+  limpo = limpo.replace(/^(?:<br\s*\/?>)+/i, "").replace(/(?:<br\s*\/?>)+$/i, "").trim();
+  return limpo;
+}
+
+// Converte texto simples (com quebras de linha) em parágrafos HTML.
+// Linha em branco = novo parágrafo; quebra simples = <br>.
+function textoSimplesParaHtml(texto) {
+  const normalizado = String(texto === null || texto === undefined ? "" : texto)
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00a0/g, " ");
+
+  return normalizado
+    .split(/\n{2,}/)
+    .map(function (bloco) {
+      const linhas = bloco.split("\n");
+      while (linhas.length && !linhas[0].trim()) linhas.shift();
+      while (linhas.length && !linhas[linhas.length - 1].trim()) linhas.pop();
+      if (!linhas.length) return "";
+      return "<p>" + linhas.map(function (linha) { return escapeHtml(linha); }).join("<br>") + "</p>";
+    })
+    .filter(Boolean)
+    .join("");
+}
+
+// Aceita tanto descrições antigas (texto puro) quanto as novas (HTML rico).
+function descricaoParaHtml(valor) {
+  const bruto = String(valor === null || valor === undefined ? "" : valor);
+  if (!bruto.trim()) return "";
+
+  const pareceHtmlRico = /<\/?(?:p|div|br|strong|b|em|i|u|s|strike|del|ul|ol|li|a)\b[^>]*>/i.test(bruto);
+  if (pareceHtmlRico) return sanitizeRichText(bruto);
+
+  return textoSimplesParaHtml(bruto);
+}
+
+function renderizarDescricao(elemento, valor) {
+  if (!elemento) return;
+  elemento.innerHTML = descricaoParaHtml(valor);
+}
+
 function formatarCpfInput(valor) {
   let v = String(valor || "").replace(/\D/g, "").slice(0, 11);
   v = v.replace(/(\d{3})(\d)/, "$1.$2");

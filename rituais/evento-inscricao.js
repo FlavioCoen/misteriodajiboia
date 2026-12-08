@@ -18,6 +18,11 @@ function inicializarPaginaEvento(eventoNome) {
     if (el) el.textContent = val || "";
   }
 
+  function setRichText(id, val) {
+    const el = document.getElementById(id);
+    if (el) renderizarDescricao(el, val);
+  }
+
   function limparEstiloMsg(el) {
     if (!el) return;
     el.style.background = "";
@@ -46,7 +51,7 @@ function inicializarPaginaEvento(eventoNome) {
     const valorFormatado = formatarValorReais(cfg.valor);
 
     setText("eventoTitulo", cfg.titulo);
-    setText("eventoDescricaoTopo", cfg.descricao);
+    setRichText("eventoDescricaoTopo", cfg.descricao);
     setText("eventoData", cfg.data || "A definir");
     setText("eventoChegada", cfg.horaChegada);
     setText("eventoInicio", cfg.horaInicio);
